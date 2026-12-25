@@ -27,7 +27,7 @@ server. The breadth IS the moat. Source: `ecosystem-01` §honest take; `ecosyste
 
 | Tool | Pick when | Honest cost / limit | Agent surface | $ (SMB→scale) |
 |---|---|---|---|---|
-| **Vanta** ★default | first SOC 2; want breadth + auditor net + agent maturity; ISO 42001 / FedRAMP | priciest early-stage; advanced features tiered; "aggressive renewal" (HN); slow sales | **MCP** (`mcp.vanta.com/mcp`, GA) + REST API + **AI Skills CLI** | ~$10-12K → $20-30K+ |
+| **Vanta** ★default | first SOC 2; want breadth + auditor net + agent maturity; ISO 42001 / FedRAMP | priciest early-stage; advanced features tiered; "aggressive renewal" (HN); slow sales | **MCP** (`mcp.vanta.com/mcp`, beta, open to all customers, checked 2026-12-24) + REST API + **AI Skills CLI** | ~$10-12K → $20-30K+ |
 | **Drata** | infra/DevOps-heavy (1,000+ IaC tests); want **SafeBase** Trust Center; clean UI | avg contract ~$34K (enterprise-skewed); some integrations shallower than Vanta | **MCP** (experimental, region-split) + REST API | ~$10-15K → ~$34K avg |
 | **Secureframe** | want advisory hand-holding + multi-framework + **CMMC/federal** depth | smaller integrations + auditor net; "pay twice" if you also have a vCISO | **REST API only** (no MCP found — P4/GAP) | ~$12-20K |
 | **Sprinto** | <30 people, hard budget | smaller integrations → more manual evidence; "may outgrow it" | API (verify) | ~$5-10K |

@@ -69,7 +69,7 @@ jobs:
   # webServer config boots `node cockpit/server.mjs` on :7799, which shells out to the built
   # CLI — so we build first. Chromium is installed with its OS deps.
   cockpit-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright does not support ubuntu-26.04 yet
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

@@ -2,6 +2,9 @@
 // Tests the control-mapper directly (deterministic, no spawn) AND the never-claim-
 // "compliant" boundary on the serialized JSON the CLI emits.
 
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scanForGaps } from "../src/lib/control-mapper.js";
 
@@ -29,8 +32,8 @@ describe("stamp audit — control-mapper gap-scan", () => {
 
   it('NEVER serializes the claim word "compliant" (OP O24; KP P7 boundary-FAIL)', () => {
     const json = JSON.stringify(scanForGaps(FIXTURE, "soc2"));
-    // The boundary guard greps for the quoted JSON token; assert it is absent.
-    expect(json.toLowerCase()).not.toContain('"compliant"');
+    // Match the bare word, so a sentence such as "this app is compliant" fails too.
+    expect(json).not.toMatch(/\bcompliant\b/i);
     expect(json).toMatch(/audit-ready evidence/);
   });
 
@@ -38,6 +41,20 @@ describe("stamp audit — control-mapper gap-scan", () => {
     const a = scanForGaps(FIXTURE, "soc2");
     const b = scanForGaps(FIXTURE, "soc2");
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it('does not count "guard" or "hotel" as evidence, but still counts "UAR" and "OTEL_"', () => {
+    const dir = mkdtempSync(join(tmpdir(), "stamp-audit-"));
+    const controls = () => scanForGaps(dir, "soc2").findings.map((f) => f.control);
+    try {
+      writeFileSync(join(dir, "notes.md"), "guard the hotel");
+      expect(controls()).toEqual(expect.arrayContaining(["CC6.3", "CC7.2"]));
+      writeFileSync(join(dir, "notes.md"), "Q3 UAR and OTEL_EXPORTER");
+      expect(controls()).not.toContain("CC6.3");
+      expect(controls()).not.toContain("CC7.2");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("rejects an unknown framework and a missing path (deterministic error shape)", () => {

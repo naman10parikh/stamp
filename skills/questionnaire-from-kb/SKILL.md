@@ -42,8 +42,10 @@ anti-slop trap.
 
 1. **Place the task on the boundary first (JTBD-0).** Questionnaires + pen-test posture are
    pure stamp (zero auth overlap).
-2. **Run** `stamp questionnaire <sig|caiq|vsa> --kb <dir> --json` → drafts mapped to the
-   answer-KB, each marked "DRAFT — human must sign".
+2. **Run** `stamp questionnaire <sig|caiq|vsa> --kb <dir> --json` → two fixed sample
+   drafts (audit trail, pen test), each marked "DRAFT — human must sign". It does not read the
+   KB folder or the questionnaire. Draft the other answers from the KB files yourself, with the
+   same mark, and check that each `kb_source` file exists.
 3. **For every answer,** confirm the `signature_required` gate and the `kb_source` pointer
    (so the answer is traceable + diffable on renewal).
 4. **For the pen-test question,** run `stamp advise --on pentest --json` → the human-led

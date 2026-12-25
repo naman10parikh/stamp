@@ -39,8 +39,10 @@ posture job: assemble evidence, map it to control families, surface the gaps.
    *work*", that is the **mechanism** → hand to **badge** and stop. This skill owns the
    *posture/evidence*, not the auth mechanism.
 2. **Identify the framework** (soc2 | iso27001 | hipaa) and the target app/repo path.
-3. **Run** `stamp audit <app> --framework soc2 --json`. The control-mapper statically scans
-   the tree against the SOC 2 control checklist + the brain.
+3. **Run** `stamp audit <app> --framework soc2 --json`. The control-mapper searches
+   the tree for evidence words for five SOC 2 controls (CC6.1, CC6.3, CC7.1, CC7.2, CC8.1).
+   `iso27001` and `hipaa` run the same five checks. A control with no finding only means that a
+   word matched, so open the evidence before you call it covered.
 4. **Read the findings.** Each is `{control, severity, evidence_gap, fix}` mapped to a real
    control family. Verify the load-bearing families (CC6.x access-review, CC7.x audit-trail,
    CC8.x change-management) were assessed.
