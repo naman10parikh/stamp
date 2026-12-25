@@ -7,7 +7,7 @@
 // against exactly those load-bearing controls and reports the GAPS — never a "compliant"
 // verdict (OP O24). Static + deterministic: the same tree always yields the same report.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 
 export type Severity = "critical" | "high" | "medium" | "low";
@@ -111,9 +111,13 @@ function snapshotTree(root: string): TreeSnapshot {
   const paths: string[] = [];
   const contentParts: string[] = [];
 
-  function walk(dir: string, rel: string): void {
+  // `above` holds the real paths of the open directories, so a link back to one of them ends there.
+  function walk(dir: string, rel: string, above: readonly string[]): void {
     let entries: string[];
+    let real: string;
     try {
+      real = realpathSync(dir);
+      if (above.includes(real)) return;
       entries = readdirSync(dir);
     } catch {
       return;
@@ -130,7 +134,7 @@ function snapshotTree(root: string): TreeSnapshot {
       }
       paths.push(relPath.toLowerCase());
       if (st.isDirectory()) {
-        walk(abs, relPath);
+        walk(abs, relPath, [...above, real]);
       } else if (st.isFile() && SCANNABLE_EXT.has(extname(name).toLowerCase()) && st.size <= MAX_FILE_BYTES) {
         try {
           contentParts.push(readFileSync(abs, "utf8").toLowerCase());
@@ -141,7 +145,7 @@ function snapshotTree(root: string): TreeSnapshot {
     }
   }
 
-  walk(root, "");
+  walk(root, "", []);
   return { paths, haystack: (paths.join("\n") + "\n" + contentParts.join("\n")).toLowerCase() };
 }
 
@@ -162,6 +166,10 @@ export function scanForGaps(targetPath: string, framework = "soc2"): GapReport {
   if (!targetPath || !existsSync(targetPath)) {
     // Graceful, deterministic error shape (chaos: corrupt/empty input).
     throw new Error(`stamp audit: target path not found: ${JSON.stringify(targetPath)}`);
+  }
+  if (!statSync(targetPath).isDirectory()) {
+    // The scan walks a directory; a file would read as an empty tree and report every control as a gap.
+    throw new Error(`stamp audit: target path is not a directory: ${JSON.stringify(targetPath)}`);
   }
 
   const fw = framework.toLowerCase();

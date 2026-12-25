@@ -8,6 +8,8 @@ import { jtbdFor } from "../../lib/constants.js";
 import { withRunLog } from "../../lib/runlog.js";
 import { bullets, emit } from "../output.js";
 
+const TYPES = ["access", "erasure"] as const;
+
 export function registerDsar(program: Command): void {
   program
     .command("dsar")
@@ -15,7 +17,10 @@ export function registerDsar(program: Command): void {
     .option("--type <type>", "access | erasure", "access")
     .option("--json", "emit machine-parseable JSON", false)
     .action(async (opts: { type: string; json: boolean }) => {
-      const type = opts.type === "erasure" ? "erasure" : "access";
+      const type = TYPES.find((t) => t === opts.type);
+      if (!type) {
+        throw new Error(`stamp dsar: --type must be one of ${TYPES.join(" | ")} (got ${JSON.stringify(opts.type)})`);
+      }
       const result = await withRunLog("dsar", jtbdFor("dsar"), () => planDsar(type));
       emit(result, opts, renderDsar);
     });

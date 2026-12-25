@@ -88,7 +88,7 @@ for (let i = 1; i <= RUNS; i++) {
   check("A1. audit finds CC7.2 (missing audit trail)", controls.includes("CC7.2"), `controls=${controls.join(",")}`);
   check("A1. audit finds CC6.3 (no access review)", controls.includes("CC6.3"), `controls=${controls.join(",")}`);
   check("A1. every finding has severity + fix", (audit.json.findings ?? []).every((f) => f.severity && f.fix), "");
-  check('A1. audit NEVER says "compliant" (OP O24 / KP P7)', !audit.raw.toLowerCase().includes('"compliant"'), "boundary-FAIL: compliant claim present");
+  check('A1. audit NEVER says "compliant" (OP O24 / KP P7)', !/\bcompliant\b/i.test(audit.raw), "boundary-FAIL: compliant claim present");
   check("A1. audit summary says 'audit-ready evidence'", /audit-ready evidence/i.test(audit.raw), "");
 
   // ── half 2: stamp sso-plan --dry-run → enterprise-SSO program plan ──────────────

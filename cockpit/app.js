@@ -200,7 +200,7 @@ function setupAsk() {
     const v = verbSel.value;
     if (v === "audit") {
       extra.innerHTML = `<select id="ask-framework">
-        <option value="soc2">SOC 2</option><option value="iso27001">ISO 27001</option><option value="gdpr">GDPR</option>
+        <option value="soc2">SOC 2</option><option value="iso27001">ISO 27001</option><option value="hipaa">HIPAA</option>
       </select>`;
     } else if (v === "sso-plan") {
       extra.innerHTML = `<input type="number" id="ask-acv" placeholder="ACV ($)" value="300000" style="width:140px" />`;

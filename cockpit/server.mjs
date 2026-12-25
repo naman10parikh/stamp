@@ -270,7 +270,10 @@ async function apiAsk(res, params) {
     }
     args.push(safe);
     const fw = params.get("framework");
-    if (fw && /^(soc2|iso27001|gdpr)$/.test(fw)) args.push("--framework", fw);
+    if (fw && !/^(soc2|iso27001|hipaa)$/.test(fw)) {
+      return sendJson(res, 400, { error: "audit framework must be one of: soc2|iso27001|hipaa" });
+    }
+    if (fw) args.push("--framework", fw);
   } else if (verb === "sso-plan") {
     args.push("--dry-run");
     const acv = params.get("acv");
