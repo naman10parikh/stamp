@@ -9,13 +9,21 @@ export function registerRuns(program: Command): void {
   program
     .command("runs")
     .description("aggregate the append-only run trail (logs/runs.jsonl)")
-    .option("--since <ts>", "only count runs at/after this ISO timestamp")
+    .option("--since <ts>", "only count runs at/after this ISO timestamp", parseSince)
     .option("--json", "emit machine-parseable JSON", false)
     .action((opts: { since?: string; json: boolean }) => {
       // Read-only view — intentionally NOT logged (it would be self-referential noise).
       const summary = aggregateRuns(opts.since);
       emit(summary, opts, renderRuns);
     });
+}
+
+/** Convert --since to the trail's UTC form. A clock time with no zone is read as UTC, like the trail. */
+function parseSince(raw: string): string {
+  const noZone = /:/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+  const ms = Date.parse(noZone ? `${raw}Z` : raw);
+  if (Number.isNaN(ms)) throw new Error(`--since must be an ISO timestamp, got ${JSON.stringify(raw)}`);
+  return new Date(ms).toISOString();
 }
 
 function renderRuns(r: RunsSummary): string {

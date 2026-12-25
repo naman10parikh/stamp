@@ -57,6 +57,10 @@ describe("stamp audit — control-mapper gap-scan", () => {
     }
   });
 
+  it("rejects a path that is a file, instead of reporting five gaps it never looked for", () => {
+    expect(() => scanForGaps(join(FIXTURE, "package.json"), "soc2")).toThrow(/not a directory/);
+  });
+
   it("rejects an unknown framework and a missing path (deterministic error shape)", () => {
     expect(() => scanForGaps(FIXTURE, "pci")).toThrow(/unsupported framework/);
     expect(() => scanForGaps("test/fixtures/does-not-exist", "soc2")).toThrow(/not found/);

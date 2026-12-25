@@ -158,7 +158,13 @@ const TOOLS: readonly ToolDef[] = [
         required: ["type"],
       },
     },
-    run: (a) => planDsar(str(a, "type") === "erasure" ? "erasure" : "access"),
+    run: (a) => {
+      const type = str(a, "type");
+      if (type !== "access" && type !== "erasure") {
+        throw new Error(`stamp_dsar: type must be one of access|erasure, got ${JSON.stringify(type)}`);
+      }
+      return planDsar(type);
+    },
   },
   {
     tool: {

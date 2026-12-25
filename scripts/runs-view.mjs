@@ -21,11 +21,19 @@ const RUNLOG_PATH = join(here, "..", "logs", "runs.jsonl");
 
 const UNATTRIBUTED = "unattributed-human-required";
 
+/** Convert --since to the trail's UTC form. A clock time with no zone is read as UTC, like the trail. */
+function parseSince(raw) {
+  const noZone = /:/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+  const ms = Date.parse(noZone ? `${raw}Z` : raw);
+  if (Number.isNaN(ms)) throw new Error(`--since must be an ISO timestamp, got ${JSON.stringify(raw)}`);
+  return new Date(ms).toISOString();
+}
+
 function parseArgs(argv) {
   const a = { json: false, since: undefined, tail: undefined };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--json") a.json = true;
-    else if (argv[i] === "--since") a.since = argv[++i];
+    else if (argv[i] === "--since") a.since = parseSince(argv[++i]);
     else if (argv[i] === "--tail") {
       const n = Number(argv[i + 1]);
       a.tail = Number.isFinite(n) ? (i++, n) : 10;

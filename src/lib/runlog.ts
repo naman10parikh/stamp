@@ -89,6 +89,13 @@ export interface RunsSummary {
 
 /** Read + aggregate the run trail (the `stamp runs` view). Tolerant of a missing file. */
 export function aggregateRuns(sinceTs?: string): RunsSummary {
+  // Compare instants, not text: --since may carry a zone offset, while the trail is in UTC.
+  // A clock time with no zone means UTC, as in scripts/runs-view.mjs; Date.parse alone would read it as local.
+  const noZone = /^\d{4}-\d{2}-\d{2}[T ][\d:.]+$/i.test(sinceTs ?? "");
+  const since = sinceTs ? Date.parse(noZone ? `${sinceTs}Z` : sinceTs) : undefined;
+  if (since !== undefined && Number.isNaN(since)) {
+    throw new Error(`stamp runs: --since must be an ISO timestamp, got ${JSON.stringify(sinceTs)}`);
+  }
   const summary = { total: 0, ok: 0, error: 0, by_cmd: {} as Record<string, number>, unattributed: 0 };
   if (!existsSync(RUNLOG_PATH)) return summary;
   const lines = readFileSync(RUNLOG_PATH, "utf8").split("\n").filter((l) => l.trim().length > 0);
@@ -100,7 +107,7 @@ export function aggregateRuns(sinceTs?: string): RunsSummary {
       // Skip a malformed line rather than crash the view (chaos-resilience).
       continue;
     }
-    if (sinceTs && rec.ts < sinceTs) continue;
+    if (since !== undefined && Date.parse(rec.ts) < since) continue;
     summary.total += 1;
     if (rec.outcome === "ok") summary.ok += 1;
     else summary.error += 1;
