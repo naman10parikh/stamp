@@ -26,7 +26,8 @@ export function registerSsoPlan(program: Command): void {
 
 function parseAcv(raw: string): number {
   const n = Number(raw.replace(/[,_$]/g, ""));
-  if (!Number.isFinite(n)) throw new Error(`--acv must be a number, got ${JSON.stringify(raw)}`);
+  // Number("") is 0, and a shell turns "$300,000" into "00,000": neither is a $0 deal to defer.
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`--acv must be a number above 0, got ${JSON.stringify(raw)}`);
   return n;
 }
 

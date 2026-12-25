@@ -222,7 +222,8 @@ async function ask() {
   out.innerHTML = `<span class="loading">stamp is thinking (running \`stamp ${esc(v)}\`)…</span>`;
   let url = "/api/ask?verb=" + encodeURIComponent(v);
   if (v === "audit") url += "&framework=" + encodeURIComponent($("#ask-framework").value);
-  if (v === "sso-plan") url += "&acv=" + encodeURIComponent($("#ask-acv").value || "300000");
+  // An empty box sends no ACV, so the CLI answers "no ACV given" instead of judging a made-up deal.
+  if (v === "sso-plan" && $("#ask-acv").value) url += "&acv=" + encodeURIComponent($("#ask-acv").value);
   if (v === "advise") url += "&on=" + encodeURIComponent($("#ask-on").value);
   try {
     const { result } = await getJson(url);

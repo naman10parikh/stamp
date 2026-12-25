@@ -93,10 +93,11 @@ function reVerifyToolMatrix() {
   // re-verify can't false-fail. (WorkOS — the SSO-PROGRAM reference — lives in EXPERTISE-MAP
   // /PLAN, not TOOL-MATRIX; the live SSO-program plan asserts it, not this brain re-check.)
   const anchors = [
-    { name: "Vanta default", re: /vanta/i },
-    { name: "Drata region-split", re: /drata/i },
-    { name: "strongdm/comply DEAD pin", re: /strongdm\/comply|2022-07-21|DEAD/i },
-    { name: "SafeBase→Drata pin", re: /safebase/i },
+    // Each pattern matches the FACT, not just the vendor name (the names appear all over the file).
+    { name: "Vanta default", re: /DEFAULT: Vanta\./ },
+    { name: "Drata region-split", re: /mcp\.drata\.com[\s\S]*mcp-euc1\.drata\.com[\s\S]*mcp-apse2\.drata\.com/i },
+    { name: "strongdm/comply DEAD pin", re: /strongdm\/comply.*DEAD since 2022-07-21/i },
+    { name: "SafeBase→Drata pin", re: /safebase\W+now\W+drata/i },
     { name: "trycompai/comp (pushed daily)", re: /trycompai\/comp/i },
   ];
   const missing = anchors.filter((a) => !a.re.test(text)).map((a) => a.name);

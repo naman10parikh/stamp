@@ -74,7 +74,8 @@ STATS="$(mktemp)"
 trap 'rm -f "$FILE_LIST" "$STATS"' EXIT
 
 # Lowercased, space-separated unique query terms.
-read -r -a RAW_TERMS <<< "$(echo "$QUERY" | tr '[:upper:]' '[:lower:]')"
+# Punctuation that ends a word ("DSAR?", "erasure,") is dropped, so a question matches the brain's text.
+read -r -a RAW_TERMS <<< "$(echo "$QUERY" | tr '[:upper:]' '[:lower:]' | sed -E 's/([[:alnum:]])[?!,;:.]+( |$)/\1 /g')"
 
 while IFS= read -r -d '' f; do
   # doc length = word count (for length normalization)
@@ -145,7 +146,7 @@ while IFS=$'\t' read -r score path; do
   printf '[%d] %s (score: %s)\n' "$RANK" "$rel" "$score"
   if [ "$SHOW_CONTEXT" -eq 1 ]; then
     # cite the single line richest in query terms (a real citation, not a header echo)
-    best_line="$(LC_ALL=C awk -v q="$(echo "$QUERY" | tr '[:upper:]' '[:lower:]')" '
+    best_line="$(LC_ALL=C awk -v q="${RAW_TERMS[*]}" '
       BEGIN{ n=split(q,T," ") }
       { line=tolower($0); s=0; for(i=1;i<=n;i++){ if(T[i]!="" && index(line,T[i])>0) s++ }
         if(s>best){ best=s; bl=$0 } }
