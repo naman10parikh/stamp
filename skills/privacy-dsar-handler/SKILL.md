@@ -57,8 +57,8 @@ posture. Two related but distinct jobs: the privacy *rights* layer (DSARs) and t
    classify→verify→exemptions→draft→route steps, the subprocessor-register note, and the
    `requires_human_signature: true` gate.
 3. **Residency:** `stamp residency --ask --json` (the question + whole-pipeline pins + BYOK
-   lever) or `stamp residency --check <path> --json` (assess a config; flag any leg crossing
-   the promised region).
+   lever) or `stamp residency --check <path> --json` (the same list plus what to verify). It
+   does not read the file: open the config yourself and flag any leg crossing the promised region.
 4. **For a buyer's "EU residency?" question,** clarify residency vs sovereignty first, then
    enumerate the full pipeline and reach for BYOK/CMK if the real ask is "no US access".
 

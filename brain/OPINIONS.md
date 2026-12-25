@@ -172,7 +172,7 @@ be "lipstick on fraud" — "absurdly bad — sentences that make no sense." AI d
 ## On operating as an agent & vendor hygiene
 
 **O23. ALWAYS discover capability via MCP first, API second; NEVER share creds across concurrent agent runs.**
-Because Vanta (`mcp.vanta.com/mcp`, GA) and Drata (experimental, region-split) expose MCP, but Vanta **revokes
+Because Vanta (`mcp.vanta.com/mcp`, beta, open to all customers, checked 2026-12-24) and Drata (experimental, region-split) expose MCP, but Vanta **revokes
 the previous token** when you re-issue with the same `client_id` — parallel runs fight. Serialize token
 issuance per client_id; mention the vendor by name in prompts (routes to MCP vs training data). Source:
 `ecosystem-11` §the headline; §10.2/10.3.

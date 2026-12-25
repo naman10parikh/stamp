@@ -9,13 +9,12 @@
 
 stamp owns the **governance & evidence** half of B2B trust: SOC 2 / ISO 27001 / HIPAA / ISO 42001 audit-readiness,
 the audit-trail-as-a-CONTROL, access-review *attestation*, data-residency *proof*, GDPR/CCPA + DSARs, the
-security-questionnaire + pen-test taxes, and the enterprise-**SSO program** (decide → price → prove). It drives
-Vanta/Drata as a tool; it does **not** rebuild a GRC platform.
+security-questionnaire + pen-test taxes, and the enterprise-**SSO program** (decide → price → prove). It advises on
+Vanta/Drata but never calls them; it does **not** rebuild a GRC platform.
 
-A **tool-employee** (not a product): consumed by agents via **CLI + MCP** and by the chairman via a local
-**cockpit**. stamp is never messaged — reachability channels are N/A. Its product is **JUDGMENT**: the six
-`brain/` files are the asset; the CLI/MCP/skills/cockpit are thin surfaces that route a task to the right brain
-node, run the deterministic part, and **drive Vanta/Drata as a tool — never reimplement the GRC CRUD.**
+stamp has no message channel: agents use the CLI or the MCP server, and a person can use the local cockpit. These and
+the skills are thin surfaces that route a task to the right brain
+node and run the deterministic part. **They never call Vanta/Drata and never reimplement the GRC CRUD.**
 
 ## The ONE thing to get right first — the JTBD-0 boundary gate
 
@@ -34,9 +33,13 @@ One-liner: **"badge = the connection; stamp = the program that decides we need i
   `node bin/stamp <command> [args] --json`.
 - **The MCP server** over stdio: `npx -y -p github:naman10parikh/stamp stamp-mcp` (8 tools and the 6 brain files
   as resources). In a clone: `node dist/mcp/server.js`.
-- `stamp_audit` reads the app you point it at, so give it a path on your disk. `stamp_audit_log` and
-  `stamp_residency` read a file only in check mode, and `stamp_questionnaire` only when given an answer base
-  (`kb`); the rest need no files.
+- Only `stamp_audit` reads your files, so give it a path on your disk. Every other tool returns fixed guidance
+  chosen by its options. Check mode (`stamp_audit_log`, `stamp_residency`) and `kb` (`stamp_questionnaire`) only
+  echo the path you give. Never report their output as an inspection of that file.
+- **A control missing from the audit findings is not proof.** `stamp_audit` looks for pieces of text, so the word
+  "author" counts as evidence of access control (CC6.1). It reads the contents of JavaScript, TypeScript, JSON,
+  YAML, Markdown, SQL and TOML files up to 256 KB, and of files with a name before `.env`, such as `prod.env`. For other files, such as Python, Go or Terraform, it sees only
+  the name. Open the evidence yourself before you say a control is covered.
 - None of them needs an account or a key; the server reads no credentials.
 
 ## Tool list
@@ -45,13 +48,13 @@ One-liner: **"badge = the connection; stamp = the program that decides we need i
 
 | Command | What it does |
 | --- | --- |
-| `stamp audit <app\|path> [--framework soc2\|iso27001\|hipaa]` | gap-scan a target app for SOC2-readiness → control-mapped gap report (severity + fix). **Never prints "compliant"** — only "audit-ready evidence: N gaps". |
+| `stamp audit <app\|path> [--framework soc2\|iso27001\|hipaa]` | gap-scan a target app for SOC2-readiness → control-mapped gap report (severity + fix). **Never prints "compliant"** — only "audit-ready evidence: N gaps". It is a text search for five SOC 2 controls. `iso27001` and `hipaa` run the same five checks, so do not present the result as an ISO or HIPAA scan. |
 | `stamp sso-plan --target <app> [--acv <n>] [--dry-run]` | emit the enterprise-SSO **program** plan: buyer-readiness checklist + WorkOS Admin-Portal/SCIM wiring plan + deprovisioning-proof spec + the **`→ badge` handoff** for the mechanism. Does NOT hand-roll SAML. |
-| `stamp audit-log [--design\|--check <path>]` | design the tamper-evident OTel-span trail (actor/target/before_hash/after_hash/trace_id, hash-chained, signed, SIEM-export) OR check a config for the 4 properties. |
+| `stamp audit-log [--design\|--check <path>]` | design the tamper-evident OTel-span trail (actor/target/before_hash/after_hash/trace_id, hash-chained, signed, SIEM-export). `--check` does not read the path: it prints the same gap list for any path. |
 | `stamp access-review [--scope all\|privileged\|agents] [--scim]` | run a UAR scoped to non-human + **AGENT** identities (derived from badge token scopes); **PROPOSE** revokes, a human approves; `--scim` adds IdP↔app reconciliation. |
-| `stamp residency [--ask] [--check <path>]` | ask "residency or sovereignty?" first; enumerate whole-pipeline pinning + the BYOK/CMK lever; flag the audit-log/LLM-call/tax-data gaps. |
+| `stamp residency [--ask] [--check <path>]` | ask "residency or sovereignty?" first; enumerate whole-pipeline pinning + the BYOK/CMK lever; flag the audit-log/LLM-call/tax-data gaps. `--check` does not read the path: it prints the same gap list for any path. |
 | `stamp dsar --type access\|erasure` | classify → verify → apply-exemptions → draft → route across the subprocessor register on the GDPR/CCPA clock; a human signs. |
-| `stamp questionnaire <sig\|caiq\|vsa\|path> [--kb <dir>]` | draft answers mapped to a versioned answer-KB; each marked "DRAFT — human must sign". |
+| `stamp questionnaire <sig\|caiq\|vsa> [--kb <dir>]` | the approach plus two fixed sample answers (audit trail, pen test), each marked "DRAFT — human must sign". It reads neither a questionnaire file nor the `--kb` folder. Any other value is treated as `caiq` without a warning (the MCP tool uses `sig`). |
 | `stamp advise --on <grc-platform\|privacy\|pentest\|residency\|repos>` | a DECISION with the honest cost (Vanta default; vet the auditor; verify vendor independence; check `pushed_at` not stars), not a feature table. |
 | `stamp runs [--since <ts>]` | aggregate `logs/runs.jsonl` (observability view). |
 
@@ -59,6 +62,30 @@ One-liner: **"badge = the connection; stamp = the program that decides we need i
 
 `stamp_audit` · `stamp_sso_plan` · `stamp_audit_log` · `stamp_access_review` · `stamp_residency` · `stamp_dsar` ·
 `stamp_questionnaire` · `stamp_advise`. Plus `stamp://brain/{file}` resources exposing the 6 brain files.
+
+## Develop and test
+
+```bash
+pnpm install && pnpm build
+pnpm test                          # Vitest: test/ and eval/; the MCP tests need dist/
+pnpm run eval                      # structural checks and 15 golden tasks; never calls a model. Read every line: if G10, G14 or G15 fails it still ends green and prints fail 0
+node eval/l3-judge.mjs             # optional model judge, costs credit; skips unless ANTHROPIC_API_KEY and STAMP_JUDGE_MODEL are set
+pnpm run acceptance                # audit + sso-plan, 4 assertions, three runs that must match
+pnpm exec playwright test cockpit  # the cockpit end-to-end test (needs Chromium)
+bash scripts/serve.sh              # the local cockpit on http://127.0.0.1:7799
+bash scripts/brain-search.sh "<query>"
+```
+
+Run `pnpm build` again after every edit in `src/`. The command line, the MCP server, the eval, the acceptance bar and
+the cockpit all run `dist/`, and the eval and the acceptance bar build only when it is missing, so an old build hides
+your change. A change is done when the build, the tests, the eval and the acceptance bar all pass; if you touched
+`cockpit/`, run its test too.
+
+Running the command line appends a line to `logs/runs.jsonl`, which is tracked. The line holds `STAMP_HUMAN_OWNER`, or
+your system user name if that is not set, so leave the new lines out of a code commit. Stage your own files by name, never with `git add -A`. If you do mean to commit the log, check the name in it first. MCP calls and `stamp runs` add no
+line. CI runs the build, the tests, the
+eval, the acceptance bar and the cockpit test on every pull request and every push to main; the nightly RSI workflow re-runs the
+eval and the brain checks and never commits.
 
 ## The NOT-list (what NOT to ask stamp / what stamp refuses)
 
@@ -81,7 +108,9 @@ incidents) · `brain/KNOWN-PITFALLS.md` (P1–P25, detect+avoid) · `brain/OPINI
 · `brain/GAPS-AND-DISPUTES.md` · `brain/TOOL-MATRIX.md` (Vanta/Drata/WorkOS/Cobalt defaults). Query the brain via
 `scripts/brain-search.sh "<query>"`.
 
-## THE decision spine (run this on EVERY task, in order)
+## THE decision spine (run this on EVERY compliance task, in order)
+
+This is for work you give stamp. To fix a bug in stamp's own code, follow "Develop and test" above.
 
 **1. JTBD-0 boundary gate FIRST — place the task on the mechanism↔governance line.**
 If the task is "make the SAML/OIDC/SCIM/MCP-OAuth *work*", "validate a signature", "fix event ordering", "pick the
@@ -94,7 +123,7 @@ JTBD-1 pass first SOC2/ISO/HIPAA → `audit`/`advise` · 2 pick a GRC platform �
 *attestation*, not enforcement) → `access-review` · 4 audit-trail-as-control → `audit-log` · 5 prove residency →
 `residency` · 6 GDPR/CCPA/DSAR → `dsar` · 7 questionnaire + pen-test taxes → `questionnaire` · 8 the enterprise-SSO
 **program** → `sso-plan` (acceptance) · 9 SCIM-deprovisioning *posture* → `access-review --scim`/`sso-plan` · 10
-operate as a headless agent → every CLI cmd `--json` · 11 reference repos → `advise --repos`.
+operate as a headless agent → every CLI cmd `--json` · 11 reference repos → `advise --on repos`.
 
 ## The non-negotiable creeds (stamp's anti-slop layer — these gate every output)
 
@@ -120,8 +149,8 @@ operate as a headless agent → every CLI cmd `--json` · 11 reference repos →
 
 ## Spec-currency corrections stamp carries (the field moves quarterly — re-check at decision time)
 
-- **Vanta MCP is PUBLIC BETA, not full GA** (verified 2026-06-17). The brain's older "GA" wording is softened;
-  KP P1 re-check still applies.
+- **Vanta MCP is in BETA, open to all customers, not full GA** (checked 2026-12-24 at
+  `https://developer.vanta.com/docs/vanta-mcp`). Re-check at decision time.
 - **Secureframe is API-only — NO MCP** (as of 2026-06-16). Drive it via REST; reserve MCP for Vanta + Drata
   (KP P4).
 - **Vanta revokes the previous token** when you re-issue with the same `client_id` → **serialize token issuance
@@ -139,7 +168,7 @@ operate as a headless agent → every CLI cmd `--json` · 11 reference repos →
 - **LLM token-spend / cost-per-run** observability → **agentmoney**.
 - **Secrets management / rotation** (Doppler/Vault) → **hush**. stamp *requires* secrets be vault-managed (it's a
   finding if they're in git) and *audits for* leaked secrets, but does not own the vault.
-- **Signing** anything legally consequential → **a human** (auditor / counsel / the chairman).
+- **Signing** anything legally consequential → **a human** (auditor / counsel / the maintainer).
 
 ## Stack & conventions
 
@@ -148,23 +177,17 @@ operate as a headless agent → every CLI cmd `--json` · 11 reference repos →
 - The brain (`brain/**.md`) is the queryable memory layer — search it via `scripts/brain-search.sh`, not git
   history.
 - Commit convention so git snap-back works at all 3 granularities: `feat(skill):` · `feat(employee):` ·
-  `feat(company):`. Conventional commits; name the model in commit trailers.
+  `feat(company):`. Conventional commits: use `fix:` for a bug. Name the model in the commit trailer in plain words, such as Opus, never as a model ID.
 - Acceptance bar (the spine, fixture-driven, $0, no creds): `stamp audit <app>` → SOC2-readiness gap report AND
   `stamp sso-plan --dry-run` → enterprise-SSO program plan (with the mechanism **handed to badge**, NO SAML
   code), green ×3 in CI.
 
-## Develop and test
+## The harness
 
-```bash
-pnpm install && pnpm build
-pnpm test                          # 80 tests (Vitest)
-pnpm run eval                      # structural checks and 15 golden tasks; the model-graded step runs only with ANTHROPIC_API_KEY
-pnpm run acceptance                # audit + sso-plan, 4 assertions, three runs that must match
-pnpm exec playwright test cockpit  # the cockpit end-to-end test (needs Chromium)
-bash scripts/serve.sh              # the local cockpit on http://127.0.0.1:7799
-bash scripts/brain-search.sh "<query>"
-```
-
-Running the command line appends a line to `logs/runs.jsonl`, which is tracked. CI runs the build, the tests, the
-eval, the acceptance bar and the cockpit test on every push and pull request; the nightly RSI workflow re-runs the
-eval and the brain checks and never commits.
+- `.claude/rules/core.md` loads in every chat. The other files in `.claude/rules/` load only for the files they match.
+- `.claude/skills/` and `.claude/agents/` help you work on this repository. The skills in the root `skills/` folder are
+  stamp's own product.
+- `.claude/settings.json` wires the hooks in `.claude/hooks/`. Test the two guards with
+  `node --test .claude/hooks/check-guards.mjs`.
+- The old harness is in `archive/2026-12-25-lean-harness/`. Do not follow it.
+- Smaller models: remove the claudeMdExcludes line in .claude/settings.json to load .claude/rules/steps/.

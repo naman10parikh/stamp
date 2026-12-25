@@ -147,7 +147,11 @@ function snapshotTree(root: string): TreeSnapshot {
 
 /** True iff any of the control's evidence signals appears in the tree. */
 function hasEvidence(snap: TreeSnapshot, signals: readonly string[]): boolean {
-  return signals.some((sig) => snap.haystack.includes(sig.toLowerCase()));
+  // "uar" sits inside "guard" and "otel" inside "hotel", so these two must start a word.
+  const startsWord = new Set(["uar", "otel"]);
+  return signals.some((sig) =>
+    startsWord.has(sig) ? new RegExp(`(?<![a-z])${sig}`).test(snap.haystack) : snap.haystack.includes(sig.toLowerCase()),
+  );
 }
 
 /**

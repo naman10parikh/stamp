@@ -52,9 +52,10 @@ the four properties.
 2. **Design:** `stamp audit-log --design --json` → the OTel-span schema (`actor`/`target`/
    `before_hash`/`after_hash`/`trace_id` + the accountable-human tuple), the hash-chain
    design, the SIEM-export plan, and the four properties.
-3. **Check:** `stamp audit-log --check <path> --json` → assess a config against the four
-   properties; report the gaps (mutable? service-account actors? retention < the audit
-   period? chain gaps?).
+3. **Check:** open the config yourself and assess it against the four properties; report the
+   gaps (mutable? service-account actors? retention < the audit period? chain gaps?).
+   `stamp audit-log --check <path> --json` prints the bar to meet, but it does not read the
+   file, so never report its output as a check of that config.
 4. **For an agent fleet,** ensure RSI/AutoLab threshold-promotions attach the change-mgmt
    artifacts (eval score, before/after hash, approval) — the RSI audit log doubles as CC8
    evidence (KP P11).

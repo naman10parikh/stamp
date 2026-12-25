@@ -131,9 +131,9 @@
   workflows/rsi.workflow.js --dry-run → exit 0`; `darwin-check ≥ L1`; `rsi.yml` cron uncommented + guarded-green.
 
 ### Model routing — as checklist
-- **✅ =** `scripts/budget-manager.sh` present (inherited); RSI workflow + any sub-agent spawn pass **explicit**
-  model (no bare default); commit trailers name the model. *Evidence:* `grep -r 'model:' workflows/ src/` shows
-  explicit routing.
+- **✅ =** the RSI workflow and stamp's two sub-agents name their model **explicitly**, by the alias `opus`, never a
+  fixed ID; `.claude/settings.json` sets no model; commit trailers name the model. *Evidence:* `grep -r 'model:'
+  workflows/ .claude/agents/` shows explicit routing.
 
 ## Packaging surfaces (dev-tool/meta-harness profile)
 

@@ -1,6 +1,6 @@
 # stamp — LEARNINGS (append-only)
 
-Every error → root cause → rule. Auto-compressed when >500 lines (memory-compress.sh).
+Every error → root cause → rule. When this file passes 500 lines, move the oldest entries to `memory/archive/`.
 
 ## 2026-06-22 · Under pipefail, a grep that may not match needs `|| true`
 
@@ -17,7 +17,7 @@ Every error → root cause → rule. Auto-compressed when >500 lines (memory-com
 - **Root cause:** it used `require`, which throws in an ES module; a `try/catch` around reading stdin swallowed the
   error, so the hook linted empty input.
 - **Rule:** hooks here use `import`; run each hook's verify line (pipe a known violation, expect exit 2) before
-  calling it done. The inherited CommonJS hooks in `.claude/hooks/` would fail the same way; none of them is wired.
+  calling it done. A CommonJS hook must end in `.cjs`; the two general guards do, and they have been wired since 2026-12-25.
 
 ## 2026-06-22 · A substring guard cannot tell a description from code
 

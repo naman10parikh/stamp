@@ -101,8 +101,8 @@ bash scripts/brain-search.sh "tamper-evident audit trail"                       
 pnpm test && pnpm run eval && pnpm run acceptance                                        # tests, the eval gate, the acceptance bar
 ```
 
-Every command takes `--json` for agents. None of these needs an account or a key. The optional model-graded eval
-step runs only when `ANTHROPIC_API_KEY` is set; without it, it is skipped.
+Every command takes `--json` for agents. None of these needs an account or a key. The optional model judge is
+a separate command, `node eval/l3-judge.mjs`; it skips unless `ANTHROPIC_API_KEY` and `STAMP_JUDGE_MODEL` are set.
 
 ## How it works
 
@@ -115,7 +115,7 @@ step runs only when `ANTHROPIC_API_KEY` is set; without it, it is skipped.
 - **It refuses the shortcuts.** It never claims "compliant", never accepts an AI-only pen test, never revokes access
   by itself, and marks every questionnaire answer as a draft a person must sign. The `compliance-lint` hook blocks
   those claims, and a committed secret, at write time.
-- **Every run leaves a trail.** Each command appends a line to `logs/runs.jsonl` with the accountable person
+- **Every run leaves a trail.** Each command except `runs` appends a line to `logs/runs.jsonl` (MCP calls do not) with the accountable person
   (`STAMP_HUMAN_OWNER`, else the operating-system user). `stamp runs` summarizes the trail.
 - **A local cockpit.** `bash scripts/serve.sh` serves a small page on port 7799: browse and search the brain, read
   the run trail and the eval status, and ask for a gap report, an SSO plan or a decision.

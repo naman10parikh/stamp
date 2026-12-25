@@ -52,7 +52,7 @@ summary: "The gotcha list — version-specific and dated where possible, each wi
   Source: `ecosystem-11` §Secureframe; `ecosystem-12` §MCP servers.
 - **Detect:** No `mcp.secureframe.*` URL in any current doc; only a REST API.
 - **Avoid:** Drive Secureframe **via its REST API** (Comply integrations). Use MCP only for **Vanta**
-  (`mcp.vanta.com/mcp`, GA) and **Drata** (experimental, region-split). (Flagged GAP — verify per
+  (`mcp.vanta.com/mcp`, beta, open to all customers, checked 2026-12-24) and **Drata** (experimental, region-split). (Flagged GAP — verify per
   `ecosystem-14` #7.)
 
 ### P5 — Pointing an agent at the wrong Drata regional MCP (residency mismatch)

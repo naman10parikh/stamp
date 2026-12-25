@@ -22,7 +22,7 @@ Run it: `npx -y -p github:naman10parikh/stamp stamp --help` (the CLI) and
 `stamp://brain/{file}` resources). Commands, each with `--json`: `audit <app|path> [--framework soc2|iso27001|hipaa]`,
 `sso-plan --target <app> [--acv <n>] [--dry-run]`, `audit-log [--design|--check <path>]`, `access-review [--scope
 all|privileged|agents] [--scim]`, `residency [--ask] [--check <path>]`, `dsar --type access|erasure`, `questionnaire
-<sig|caiq|vsa|path> [--kb <dir>]`, `advise --on <grc-platform|privacy|pentest|residency|repos>` and `runs [--since
+<sig|caiq|vsa> [--kb <dir>]`, `advise --on <grc-platform|privacy|pentest|residency|repos>` and `runs [--since
 <ts>]`. None needs an account or a key. Every run appends a line with the accountable person to `logs/runs.jsonl`.
 
 ## Start here
@@ -68,7 +68,7 @@ all|privileged|agents] [--scim]`, `residency [--ask] [--check <path>]`, `dsar --
 - [brain/GAPS-AND-DISPUTES.md](brain/GAPS-AND-DISPUTES.md): where the brain is thin or contested.
 - [brain/TOOL-MATRIX.md](brain/TOOL-MATRIX.md): the Vanta, Drata, WorkOS and Cobalt defaults against the alternatives.
 - [scripts/acceptance.mjs](scripts/acceptance.mjs): the acceptance bar: the gap report and the SSO plan, 4 assertions, three runs that must match.
-- [eval/run.mjs](eval/run.mjs): the eval pyramid: structural checks, 15 golden tasks and an optional model-graded step.
+- [eval/run.mjs](eval/run.mjs): the eval gate: structural checks and 15 golden tasks. It never calls a model; `eval/l3-judge.mjs` is a separate, optional judge.
 - [dsip.json](dsip.json): the self-improvement contract.
 - [memory/LEARNINGS.md](memory/LEARNINGS.md): lessons turned into rules.
 
