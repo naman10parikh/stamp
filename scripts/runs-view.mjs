@@ -34,10 +34,11 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--json") a.json = true;
     else if (argv[i] === "--since") a.since = parseSince(argv[++i]);
+    else if (argv[i].startsWith("--since=")) a.since = parseSince(argv[i].slice("--since=".length));
     else if (argv[i] === "--tail") {
       const n = Number(argv[i + 1]);
       a.tail = Number.isFinite(n) ? (i++, n) : 10;
-    }
+    } else throw new Error(`unknown argument ${JSON.stringify(argv[i])} (use --json, --since <ISO-ts>, --tail [n])`);
   }
   return a;
 }

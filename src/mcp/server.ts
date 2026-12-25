@@ -47,9 +47,16 @@ const brainDir = join(repoRoot, "brain");
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 type Args = Record<string, unknown>;
-const str = (a: Args, k: string): string | undefined => (typeof a[k] === "string" ? (a[k] as string) : undefined);
-const num = (a: Args, k: string): number | undefined => (typeof a[k] === "number" && Number.isFinite(a[k]) ? (a[k] as number) : undefined);
-const bool = (a: Args, k: string): boolean => a[k] === true;
+/** The SDK does not check inputSchema. A wrong-typed value is an error: dropping it answers a different question. */
+function typed(a: Args, k: string, type: "string" | "number" | "boolean"): unknown {
+  const v = a[k];
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== type) throw new Error(`stamp-mcp: ${k} must be a ${type}, got ${JSON.stringify(v)}`);
+  return v;
+}
+const str = (a: Args, k: string): string | undefined => typed(a, k, "string") as string | undefined;
+const num = (a: Args, k: string): number | undefined => typed(a, k, "number") as number | undefined;
+const bool = (a: Args, k: string): boolean => typed(a, k, "boolean") === true;
 
 /** Wrap any structured result as an MCP text-content tool result (JSON, exact). */
 function jsonResult(data: unknown): CallToolResult {

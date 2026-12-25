@@ -119,7 +119,9 @@ function snapshotTree(root: string): TreeSnapshot {
       real = realpathSync(dir);
       if (above.includes(real)) return;
       entries = readdirSync(dir);
-    } catch {
+    } catch (err) {
+      // An unreadable target would read as an empty tree and report every control as a gap.
+      if (rel === "") throw new Error(`stamp audit: cannot read target path ${JSON.stringify(dir)}: ${(err as Error).message}`);
       return;
     }
     for (const name of entries) {
