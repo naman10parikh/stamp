@@ -57,6 +57,16 @@ describe("stamp audit — control-mapper gap-scan", () => {
     }
   });
 
+  it("reads a file saved as UTF-16, as Windows PowerShell and SQL Server save text", () => {
+    const dir = mkdtempSync(join(tmpdir(), "stamp-audit-"));
+    try {
+      writeFileSync(join(dir, "schema.sql"), Buffer.from("\u{feff}CREATE TABLE audit_log (id int)", "utf16le"));
+      expect(scanForGaps(dir, "soc2").findings.map((f) => f.control)).not.toContain("CC7.2");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("rejects a path that is a file, instead of reporting five gaps it never looked for", () => {
     expect(() => scanForGaps(join(FIXTURE, "package.json"), "soc2")).toThrow(/not a directory/);
   });

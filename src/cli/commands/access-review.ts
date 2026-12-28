@@ -7,6 +7,8 @@ import { jtbdFor } from "../../lib/constants.js";
 import { withRunLog } from "../../lib/runlog.js";
 import { bullets, emit } from "../output.js";
 
+const SCOPES = ["all", "privileged", "agents"] as const;
+
 export function registerAccessReview(program: Command): void {
   program
     .command("access-review")
@@ -15,15 +17,13 @@ export function registerAccessReview(program: Command): void {
     .option("--scim", "add IdP↔app deprovisioning reconciliation", false)
     .option("--json", "emit machine-parseable JSON", false)
     .action(async (opts: { scope: string; scim: boolean; json: boolean }) => {
-      const scope = normalizeScope(opts.scope);
+      const scope = SCOPES.find((s) => s === opts.scope);
+      if (!scope) {
+        throw new Error(`stamp access-review: --scope must be one of ${SCOPES.join(" | ")} (got ${JSON.stringify(opts.scope)})`);
+      }
       const result = await withRunLog("access-review", jtbdFor("access-review"), () => runAccessReview(scope, opts.scim));
       emit(result, opts, renderReview);
     });
-}
-
-function normalizeScope(raw: string): "all" | "privileged" | "agents" {
-  if (raw === "privileged" || raw === "agents") return raw;
-  return "all";
 }
 
 function renderReview(r: AccessReview): string {

@@ -23,8 +23,9 @@ async function ssoPlan(acv: string): Promise<{ acv: number | null }> {
 }
 
 describe("stamp sso-plan --acv", () => {
-  // "00,000" is what a shell passes on for "$300,000" in double quotes.
-  it.each(["", "00,000"])("rejects %j", async (acv) => {
+  // "00,000" is what a shell passes on for "$300,000" in double quotes. The last three are European prices:
+  // two were read as $300, and "300,00" as $30,000.
+  it.each(["", "00,000", "300.000,00", "300.000", "300,00"])("rejects %j", async (acv) => {
     await expect(ssoPlan(acv)).rejects.toThrow(/--acv must be a number above 0/);
   });
   it("still reads a price with a dollar sign and commas", async () => {

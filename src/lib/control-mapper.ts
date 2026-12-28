@@ -106,19 +106,32 @@ interface TreeSnapshot {
   readonly haystack: string; // concatenated lowercased filenames + scannable file contents
 }
 
+/** The text of a file. Windows PowerShell and SQL Server save UTF-16, where a UTF-8 reader finds no evidence word. */
+function readText(path: string): string {
+  const bytes = readFileSync(path);
+  const mark = bytes.subarray(0, 2).toString("hex");
+  return new TextDecoder(mark === "fffe" ? "utf-16le" : mark === "feff" ? "utf-16be" : "utf-8").decode(bytes);
+}
+
 /** Walk the target tree once, collecting relative paths + a content haystack. */
 function snapshotTree(root: string): TreeSnapshot {
   const paths: string[] = [];
   const contentParts: string[] = [];
+  // Each real directory is walked once. Links between directories would multiply the walk: eight that link to
+  // each other took minutes. A second way in still adds its names, since .github may itself be a link.
+  const walked = new Map<string, string[]>();
 
-  // `above` holds the real paths of the open directories, so a link back to one of them ends there.
-  function walk(dir: string, rel: string, above: readonly string[]): void {
+  function walk(dir: string, rel: string): void {
     let entries: string[];
-    let real: string;
     try {
-      real = realpathSync(dir);
-      if (above.includes(real)) return;
+      const real = realpathSync(dir);
+      const before = walked.get(real);
+      if (before) {
+        for (const name of before) paths.push(`${rel}/${name}`.toLowerCase());
+        return;
+      }
       entries = readdirSync(dir);
+      walked.set(real, entries);
     } catch (err) {
       // An unreadable target would read as an empty tree and report every control as a gap.
       if (rel === "") throw new Error(`stamp audit: cannot read target path ${JSON.stringify(dir)}: ${(err as Error).message}`);
@@ -136,10 +149,10 @@ function snapshotTree(root: string): TreeSnapshot {
       }
       paths.push(relPath.toLowerCase());
       if (st.isDirectory()) {
-        walk(abs, relPath, [...above, real]);
+        walk(abs, relPath);
       } else if (st.isFile() && SCANNABLE_EXT.has(extname(name).toLowerCase()) && st.size <= MAX_FILE_BYTES) {
         try {
-          contentParts.push(readFileSync(abs, "utf8").toLowerCase());
+          contentParts.push(readText(abs).toLowerCase());
         } catch {
           // unreadable file — its name still counts as a path signal
         }
@@ -147,7 +160,7 @@ function snapshotTree(root: string): TreeSnapshot {
     }
   }
 
-  walk(root, "", []);
+  walk(root, "");
   return { paths, haystack: (paths.join("\n") + "\n" + contentParts.join("\n")).toLowerCase() };
 }
 

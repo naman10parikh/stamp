@@ -25,9 +25,14 @@ export function registerSsoPlan(program: Command): void {
 }
 
 function parseAcv(raw: string): number {
-  const n = Number(raw.replace(/[,_$]/g, ""));
+  // Commas may only group thousands. In Europe "300.000" and "300.000,00" mean 300,000, so reading them as $300 is wrong.
+  const grouped = !raw.includes(",") || /^\D*\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?\s*$/.test(raw);
+  const european = /^\D*\d{1,3}\.\d{3}\s*$/.test(raw);
+  const n = grouped && !european ? Number(raw.replace(/[,_$]/g, "")) : NaN;
   // Number("") is 0, and a shell turns "$300,000" into "00,000": neither is a $0 deal to defer.
-  if (!Number.isFinite(n) || n <= 0) throw new Error(`--acv must be a number above 0, got ${JSON.stringify(raw)}`);
+  if (!Number.isFinite(n) || n <= 0) {
+    throw new Error(`--acv must be a number above 0, such as 300000 or 300,000, got ${JSON.stringify(raw)}`);
+  }
   return n;
 }
 

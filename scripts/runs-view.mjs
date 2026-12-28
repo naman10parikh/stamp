@@ -23,8 +23,10 @@ const UNATTRIBUTED = "unattributed-human-required";
 
 /** Convert --since to the trail's UTC form. A clock time with no zone is read as UTC, like the trail. */
 function parseSince(raw) {
+  // Date.parse alone reads "Dec 25" as 2001 and so counts every run.
+  const iso = /^\d{4}(-\d\d(-\d\d([T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?)?)?$/i.test(raw);
   const noZone = /:/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(raw);
-  const ms = Date.parse(noZone ? `${raw}Z` : raw);
+  const ms = iso ? Date.parse(noZone ? `${raw}Z` : raw) : NaN;
   if (Number.isNaN(ms)) throw new Error(`--since must be an ISO timestamp, got ${JSON.stringify(raw)}`);
   return new Date(ms).toISOString();
 }

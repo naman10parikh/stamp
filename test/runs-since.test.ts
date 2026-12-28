@@ -88,6 +88,15 @@ describe("stamp runs and scripts/runs-view.mjs give the same --since total", () 
     expect((JSON.parse(out) as { total: number }).total).toBe(total);
   });
 
+  // Read as 2001 ("Dec 25", "week 5") or as local midnight ("2026-1-5") before.
+  it.each(["Dec 25", "week 5", "2026-1-5"])("both refuse --since %j, which is no ISO timestamp", async (since) => {
+    const run = buildProgram().parseAsync(["node", "stamp", "runs", "--since", since, "--json"]);
+    await expect(run).rejects.toThrow(/ISO timestamp/);
+    const res = spawnSync(process.execPath, ["scripts/runs-view.mjs", "--json", "--since", since], { encoding: "utf8" });
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain("ISO timestamp");
+  });
+
   it.each(CASES)("runs-view --since %s", (since, total) => {
     const dir = mkdtempSync(join(tmpdir(), "stamp-runs-"));
     try {
