@@ -33,4 +33,9 @@ describe("brain-search with punctuation", () => {
   it("drops commas between words", () => {
     expect(search("vendor, DSAR")).toContain("Ranked 2 brain files");
   });
+  it("looks for a word that starts with a dash, and never takes it as an option of grep", () => {
+    expect(search("vendor DSAR -v")).toContain("Ranked 2 brain files");
+    writeFileSync(join(root, "private.txt"), "DSAR\n"); // as an option, this word would open the file and match its lines
+    expect(search(`-f${join(root, "private.txt")}`)).toContain("No brain results");
+  });
 });

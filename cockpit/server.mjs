@@ -15,6 +15,7 @@
 //     `node cockpit/server.mjs` self-tests green standalone (the G1 verify line just needs `/`).
 //   - Endpoints are GET-only (the cockpit reads; ask-the-employee runs read-only CLI verbs).
 //   - Bind 127.0.0.1 ONLY — never exposed; no auth (local dev surface, like the siblings).
+//   - Answers its own page, curl and scripts; another website gets a 403 (isForeign).
 //
 // Endpoints:
 //   GET /                       → the SPA shell (index.html)
@@ -330,13 +331,27 @@ function serveStatic(res, route) {
   return true;
 }
 
+// ── who may ask: true when it is another website ─────────────────────────────────────────────
+// A site can point its own name at 127.0.0.1: then only the Host header shows it. Or it can call
+// /api from its own page: then the browser sends Origin or Sec-Fetch-Site. curl sends neither.
+function isForeign(req, path) {
+  const { host = "", origin, "sec-fetch-site": site = "none" } = req.headers;
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)) return true;
+  // The page itself still opens from a link on another site.
+  if (/^(GET|HEAD)$/.test(req.method) && !/^\/api(\/|$)/.test(path)) return false;
+  return (origin !== undefined && origin !== `http://${host}`) || !/^(same-origin|none)$/.test(site);
+}
+
 // ── request router ────────────────────────────────────────────────────────────────────────────
 const server = createServer(async (req, res) => {
   try {
-    if (req.method !== "GET") return sendJson(res, 405, { error: "GET only" });
     const url = new URL(req.url, `http://${HOST}:${PORT}`);
     const path = url.pathname;
     const params = url.searchParams;
+    if (isForeign(req, path)) {
+      return sendJson(res, 403, { error: `refused: this cockpit answers only its own page, http://${HOST}:${PORT}` });
+    }
+    if (req.method !== "GET") return sendJson(res, 405, { error: "GET only" });
 
     if (STATIC[path]) return void serveStatic(res, path);
     if (path === "/api/brain") return void (await apiBrainList(res));
