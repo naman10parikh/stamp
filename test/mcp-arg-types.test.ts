@@ -25,6 +25,17 @@ describe("stamp-mcp: argument types", () => {
     expect((await call("stamp_access_review", { scim: "true" })).isError).toBe(true);
   });
 
+  it("returns an error for a deal value of 0 or less, as the command line does", async () => {
+    for (const acv of [0, -300_000]) expect((await call("stamp_sso_plan", { acv })).isError).toBe(true);
+  });
+
+  it("returns an error for an option it does not list, never the answer to another one", async () => {
+    expect((await call("stamp_audit_log", { mode: "Check", path: "x" })).isError).toBe(true);
+    expect((await call("stamp_residency", { mode: "CHECK", path: "x" })).isError).toBe(true);
+    expect((await call("stamp_access_review", { scope: "agent" })).isError).toBe(true);
+    expect((await call("stamp_audit_log", {})).isError).toBeFalsy();
+  });
+
   it("still accepts the right type, a missing value and null", async () => {
     const plan = await call("stamp_sso_plan", { acv: 300000 });
     expect(plan.isError).toBeFalsy();

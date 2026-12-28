@@ -32,3 +32,11 @@ describe("stamp dsar --type", () => {
     expect((await dsar()).type).toBe("access");
   });
 });
+
+// The same rule for the access review: "agent" was answered as a review of "all".
+describe("stamp access-review --scope", () => {
+  it("rejects an unknown scope", async () => {
+    const run = buildProgram().parseAsync(["node", "stamp", "access-review", "--scope", "agent", "--json"]);
+    await expect(run).rejects.toThrow(/--scope must be one of all \| privileged \| agents/);
+  });
+});

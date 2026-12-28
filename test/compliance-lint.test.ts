@@ -49,6 +49,16 @@ describe("compliance-lint — all four violation classes FIRE", () => {
     const { code } = lint("ANTHROPIC_API_KEY=sk-ant-api03-AbCdEfGhIjKlMnOpQrStUv\n"); // dummy fixture, not a real secret
     expect(code).not.toBe(0);
   });
+
+  it("a live key of today's shape, in italics, or at the start of a line in a MultiEdit → block", () => {
+    const body = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGh"; // made up, and joined below so no scan sees a key here
+    const github = `ghp_${body.slice(0, 36)}`;
+    for (const key of [`sk-proj-${body}`, `sk_live_${body}`, `github_pat_${body}`, `AWS_SECRET_ACCESS_KEY=${body.slice(0, 40)}`, `_${github}_`]) {
+      expect(lint(`the key: ${key}\n`).code, key).not.toBe(0);
+    }
+    const edits = [{ old_string: "a", new_string: `keys:\n${github}` }];
+    expect(lint(JSON.stringify({ tool_input: { file_path: "a.md", edits } })).code).not.toBe(0);
+  });
 });
 
 describe("compliance-lint — clean + forbidding text PASSES (no false positives)", () => {

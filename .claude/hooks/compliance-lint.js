@@ -71,7 +71,9 @@ function extractText(raw) {
       for (const key of FIELDS) {
         if (typeof node[key] === "string") parts.push(node[key]);
       }
-      // also descend into the canonical hook nesting
+      // also descend into the canonical hook nesting, and into MultiEdit's list of edits. As raw JSON, a
+      // line break before a key is the letters "\n", which hide where the key starts.
+      if (node.edits) walk(node.edits);
       if (node.tool_input) walk(node.tool_input);
       if (node.toolInput) walk(node.toolInput);
     }
@@ -169,12 +171,15 @@ const RULES = [
     cite: "energy secret-hygiene / KP (vault-managed secrets)",
     test(text) {
       // Common live-key shapes; deliberately conservative to avoid false positives on docs.
+      // No letter or digit may touch the key, but "_" may (Markdown italics), so \b does not fit here.
       return (
-        /\bsk-[A-Za-z0-9]{16,}\b/.test(text) || // OpenAI/Anthropic-style
-        /\bsk-ant-[A-Za-z0-9_-]{16,}\b/.test(text) ||
-        /\bAKIA[0-9A-Z]{16}\b/.test(text) || // AWS access key id
-        /\bghp_[A-Za-z0-9]{30,}\b/.test(text) || // GitHub PAT
-        /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/.test(text) || // Slack token
+        /(?<![A-Za-z0-9])sk-[A-Za-z0-9]{16,}/.test(text) || // OpenAI, older keys
+        /(?<![A-Za-z0-9])sk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{16,}/.test(text) || // Anthropic, OpenAI
+        /(?<![A-Za-z0-9])[sr]k_live_[A-Za-z0-9]{16,}/.test(text) || // Stripe
+        /(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])/.test(text) || // AWS access key id
+        /secret_?access_?key["'\s:=]+[A-Za-z0-9/+]{40}/i.test(text) || // AWS secret access key
+        /(?<![A-Za-z0-9])(?:gh[pousr]|github_pat)_[A-Za-z0-9_]{30,}/.test(text) || // GitHub tokens
+        /(?<![A-Za-z0-9])xox[baprs]-[A-Za-z0-9-]{10,}/.test(text) || // Slack token
         /(client_secret|api[_-]?key|secret)["'\s:=]+[A-Za-z0-9_\-]{20,}/i.test(text)
       );
     },

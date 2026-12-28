@@ -72,16 +72,22 @@ const DEPROVISIONING_PROOF_SPEC: readonly string[] = [
  * by the caller (no side effects either way — this is pure). Emits NO SAML/OIDC/SCIM code.
  */
 export function planSsoProgram(opts: { target?: string; acv?: number | null; dryRun?: boolean }): SsoProgramPlan {
-  const acv = typeof opts.acv === "number" && Number.isFinite(opts.acv) ? opts.acv : null;
+  const acv = opts.acv ?? null;
+  // The MCP server passes any number on. A $0 or negative figure is not a small deal to defer.
+  if (acv !== null && !(Number.isFinite(acv) && acv > 0)) {
+    throw new Error(`stamp sso-plan: acv must be a number above 0, got ${acv}`);
+  }
+  // Every digit, because the default rounds 199,999.9999 to 200,000 and the plan would contradict itself.
+  const usd = acv?.toLocaleString("en-US", { maximumFractionDigits: 20 });
 
   let trigger_decision: string;
   if (acv === null) {
     trigger_decision =
       "no ACV given — decide by deal value: at ~$200k ACV SSO+SCIM are deal-blockers (build now); below it SSO is 'nice-to-have'. Provide --acv to get a firm call.";
   } else if (acv >= DEAL_BLOCKER_ACV) {
-    trigger_decision = `build now — SSO+SCIM are deal-blockers at ~$200k ACV (this deal is $${acv.toLocaleString("en-US")}); SCIM deprovisioning is the most-tested questionnaire item at this contract value (BTS S3)`;
+    trigger_decision = `build now — SSO+SCIM are deal-blockers at ~$200k ACV (this deal is $${usd}); SCIM deprovisioning is the most-tested questionnaire item at this contract value (BTS S3)`;
   } else {
-    trigger_decision = `defer — at $${acv.toLocaleString("en-US")} ACV (below ~$200k) SSO is 'nice-to-have', not a deal-blocker; do NOT over-build SSO for every small deal, but never gate basic SSO punitively (OP O15)`;
+    trigger_decision = `defer — at $${usd} ACV (below ~$200k) SSO is 'nice-to-have', not a deal-blocker; do NOT over-build SSO for every small deal, but never gate basic SSO punitively (OP O15)`;
   }
 
   return {

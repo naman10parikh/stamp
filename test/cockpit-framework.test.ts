@@ -58,6 +58,11 @@ describe("cockpit audit frameworks", () => {
       expect(result.args.join(" ")).toContain(`--framework ${fw}`);
     }
   });
+  it("passes a deal value with cents to the CLI instead of dropping it", async () => {
+    const res = await fetch(`${base}/api/ask?verb=sso-plan&acv=250000.50`);
+    const { result } = (await res.json()) as { result: { args: string[] } };
+    expect(result.args.join(" ")).toContain("--acv 250000.50");
+  });
   it("refuses an unsupported framework instead of answering with another", async () => {
     expect((await ask("gdpr")).status).toBe(400);
   });

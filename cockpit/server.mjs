@@ -277,7 +277,8 @@ async function apiAsk(res, params) {
   } else if (verb === "sso-plan") {
     args.push("--dry-run");
     const acv = params.get("acv");
-    if (acv && /^\d+$/.test(acv)) args.push("--acv", acv);
+    // The CLI refuses what is not a price. Dropping "250000.50" here got the answer "no ACV given".
+    if (acv) args.push("--acv", acv);
     const target = params.get("target");
     if (target) {
       const safe = normalize(target);

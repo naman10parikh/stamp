@@ -48,6 +48,10 @@ describe("stamp sso-plan — enterprise-SSO program", () => {
     }
   });
 
+  it("prints the amount it judged: $199,999.9999 never reads as $200,000", () => {
+    expect(planSsoProgram({ acv: 199_999.9999 }).trigger_decision).toMatch(/^defer — at \$199,999\.9999 ACV/);
+  });
+
   it("is deterministic (pass^k stability)", () => {
     const a = planSsoProgram({ target: "x", acv: 300_000, dryRun: true });
     const b = planSsoProgram({ target: "x", acv: 300_000, dryRun: true });

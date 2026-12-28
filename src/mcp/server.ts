@@ -57,6 +57,13 @@ function typed(a: Args, k: string, type: "string" | "number" | "boolean"): unkno
 const str = (a: Args, k: string): string | undefined => typed(a, k, "string") as string | undefined;
 const num = (a: Args, k: string): number | undefined => typed(a, k, "number") as number | undefined;
 const bool = (a: Args, k: string): boolean => typed(a, k, "boolean") === true;
+/** One of the listed values; the first when none is given. "Check" is an error, never answered as "design". */
+function oneOf<T extends string>(a: Args, k: string, allowed: readonly T[]): T {
+  const v = str(a, k) ?? allowed[0];
+  const hit = allowed.find((x) => x === v);
+  if (!hit) throw new Error(`stamp-mcp: ${k} must be one of ${allowed.join("|")}, got ${JSON.stringify(v)}`);
+  return hit;
+}
 
 /** Wrap any structured result as an MCP text-content tool result (JSON, exact). */
 function jsonResult(data: unknown): CallToolResult {
@@ -116,7 +123,7 @@ const TOOLS: readonly ToolDef[] = [
         },
       },
     },
-    run: (a) => designAuditLog(str(a, "mode") === "check" ? "check" : "design", str(a, "path")),
+    run: (a) => designAuditLog(oneOf(a, "mode", ["design", "check"]), str(a, "path")),
   },
   {
     tool: {
@@ -131,11 +138,7 @@ const TOOLS: readonly ToolDef[] = [
         },
       },
     },
-    run: (a) => {
-      const s = str(a, "scope");
-      const scope = s === "privileged" || s === "agents" ? s : "all";
-      return runAccessReview(scope, bool(a, "scim"));
-    },
+    run: (a) => runAccessReview(oneOf(a, "scope", ["all", "privileged", "agents"]), bool(a, "scim")),
   },
   {
     tool: {
@@ -150,7 +153,7 @@ const TOOLS: readonly ToolDef[] = [
         },
       },
     },
-    run: (a) => assessResidency(str(a, "mode") === "check" ? "check" : "ask", str(a, "path")),
+    run: (a) => assessResidency(oneOf(a, "mode", ["ask", "check"]), str(a, "path")),
   },
   {
     tool: {
