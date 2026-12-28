@@ -86,7 +86,8 @@ while IFS= read -r -d '' f; do
     [ -z "$term" ] && continue
     # case-insensitive substring occurrence count (term frequency).
     # `|| true` keeps a no-match grep (exit 1) from tripping `set -o pipefail`.
-    tf=$( { grep -o -i -F "$term" "$f" 2>/dev/null || true; } | wc -l | tr -d ' ')
+    # `-e` keeps a term that starts with a dash a search word: as an option, "-f<path>" would open any file.
+    tf=$( { grep -o -i -F -e "$term" "$f" 2>/dev/null || true; } | wc -l | tr -d ' ')
     tf=${tf:-0}
     printf '%s\t%s\t%s\t%s\n' "$f" "$dl" "$term" "$tf" >> "$STATS"
   done
