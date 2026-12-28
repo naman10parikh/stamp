@@ -61,6 +61,28 @@ describe("compliance-lint — all four violation classes FIRE", () => {
   });
 });
 
+describe("compliance-lint — more shapes of a live key", () => {
+  const body = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGh"; // made up, and joined below so no scan sees a key here
+  it.each([
+    ["Google", `AIza${body.slice(0, 35)}`],
+    ["npm", `npm_${body.slice(0, 36)}`],
+    ["a Stripe webhook", `whsec_${body.slice(0, 32)}`],
+    ["OpenRouter", `sk-or-v1-${"0a1b2c3d".repeat(8)}`],
+    ["a temporary AWS key", `ASIA${body.toUpperCase().slice(0, 16)}`],
+    ["a private key file", `-----BEGIN RSA PRIVATE ${"KEY"}-----\n${body}`],
+    ["a private key file in one line", `"-----BEGIN PRIVATE ${"KEY"}-----\\n${body}"`],
+    ["a random value under a name", `CLERK_SECRET_KEY=${body}`],
+    ["a random value under a camel name", `const signingKey = "${body}";`],
+  ])("%s → block", (_name, key) => expect(lint(`the key: ${key}\n`).code).toBe(2));
+
+  it.each([
+    "CLERK_SECRET_KEY=your-clerk-secret-key-goes-here",
+    "secretKey: process.env.CLERK_SECRET_KEY_2026",
+    "A private key file starts with -----BE" + "GIN PRIVATE KEY----- and is never committed",
+    "npm_config_registry=https://registry.npmjs.org",
+  ])("%s → pass", (text) => expect(lint(`${text}\n`).code).toBe(0));
+});
+
 describe("compliance-lint — clean + forbidding text PASSES (no false positives)", () => {
   it("PROPOSE + human-approves access review → pass", () => {
     expect(lint("stamp will PROPOSE revokes; a human approves\n").code).toBe(0);

@@ -175,8 +175,15 @@ const RULES = [
       return (
         /(?<![A-Za-z0-9])sk-[A-Za-z0-9]{16,}/.test(text) || // OpenAI, older keys
         /(?<![A-Za-z0-9])sk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{16,}/.test(text) || // Anthropic, OpenAI
+        /(?<![A-Za-z0-9])sk-or-v1-[A-Za-z0-9]{32,}/.test(text) || // OpenRouter
         /(?<![A-Za-z0-9])[sr]k_live_[A-Za-z0-9]{16,}/.test(text) || // Stripe
-        /(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])/.test(text) || // AWS access key id
+        /(?<![A-Za-z0-9])whsec_[A-Za-z0-9+/]{24,}/.test(text) || // Stripe and Svix webhooks
+        /(?<![A-Za-z0-9])AIza[A-Za-z0-9_-]{35}/.test(text) || // Google
+        /(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36}/.test(text) || // npm
+        /(?<![A-Za-z0-9])A[KS]IA[0-9A-Z]{16}(?![A-Za-z0-9])/.test(text) || // AWS access key id, lasting or temporary
+        /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:\s|\\[nr])+[A-Za-z0-9+/=:-]{16}/.test(text) || // a key file
+        // a random value (small and capital letters and digits) under a name such as CLERK_SECRET_KEY
+        /(?:SECRET|[Ss]ecret|PRIVATE|[Pp]rivate|SIGNING|[Ss]igning|ENCRYPTION|[Ee]ncryption)_?(?:KEY|[Kk]ey)["'`]?\s*[:=]\s*["'`]?(?=[\w+/-]*[a-z])(?=[\w+/-]*[A-Z])(?=[\w+/-]*\d)[\w+/-]{20,}/.test(text) ||
         /secret_?access_?key["'\s:=]+[A-Za-z0-9/+]{40}/i.test(text) || // AWS secret access key
         /(?<![A-Za-z0-9])(?:gh[pousr]|github_pat)_[A-Za-z0-9_]{30,}/.test(text) || // GitHub tokens
         /(?<![A-Za-z0-9])xox[baprs]-[A-Za-z0-9-]{10,}/.test(text) || // Slack token

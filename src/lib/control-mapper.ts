@@ -110,7 +110,26 @@ interface TreeSnapshot {
 function readText(path: string): string {
   const bytes = readFileSync(path);
   const mark = bytes.subarray(0, 2).toString("hex");
-  return new TextDecoder(mark === "fffe" ? "utf-16le" : mark === "feff" ? "utf-16be" : "utf-8").decode(bytes);
+  if (mark === "fffe") return new TextDecoder("utf-16le").decode(bytes);
+  if (mark === "feff") return new TextDecoder("utf-16be").decode(bytes);
+  // Without the mark, every second byte of plain letters is 0: the second of each pair, or the first.
+  const start = [...bytes.subarray(0, 1024)];
+  const zeros = (half: number) => start.filter((byte, i) => byte === 0 && i % 2 === half).length;
+  const most = start.length * 0.35; // of the half that holds the zeros, 7 in 10
+  if (start.length > 7 && zeros(1) > most && zeros(0) === 0) return new TextDecoder("utf-16le").decode(bytes);
+  if (start.length > 7 && zeros(0) > most && zeros(1) === 0) return new TextDecoder("utf-16be").decode(bytes);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+// Ordinary words that hold an evidence word. Nearly every package.json names an "author", which is no access control.
+const ORDINARY_WORDS = [
+  /(?:[Aa]uthor(?:s|ed|ing|ship|itative(?:ly)?)?(?![a-z])|AUTHOR(?:S|ED|ING|SHIP)?(?![A-Z]))/g, // not authOrigin, not authorize
+  /(?<![a-z])(?:(?:un|in)?authentic(?:ally|ity)?|(?:ob|pos|repos)sessions?|siemens|pinot|filipinos?|[bv]logg(?:er|ing)s?|[cfs]logging|(?:bio|econo|psycho)metrics|(?:tele|peri|micro|stetho|horo|kaleido)scopes)(?![a-z])/gi,
+];
+
+/** The text in lower case, without the ordinary words above. */
+function evidenceText(text: string): string {
+  return ORDINARY_WORDS.reduce((rest, word) => rest.replace(word, "~"), text).toLowerCase();
 }
 
 /** Walk the target tree once, collecting relative paths + a content haystack. */
@@ -127,7 +146,7 @@ function snapshotTree(root: string): TreeSnapshot {
       const real = realpathSync(dir);
       const before = walked.get(real);
       if (before) {
-        for (const name of before) paths.push(`${rel}/${name}`.toLowerCase());
+        for (const name of before) paths.push(evidenceText(`${rel}/${name}`));
         return;
       }
       entries = readdirSync(dir);
@@ -147,12 +166,12 @@ function snapshotTree(root: string): TreeSnapshot {
       } catch {
         continue;
       }
-      paths.push(relPath.toLowerCase());
+      paths.push(evidenceText(relPath));
       if (st.isDirectory()) {
         walk(abs, relPath);
       } else if (st.isFile() && SCANNABLE_EXT.has(extname(name).toLowerCase()) && st.size <= MAX_FILE_BYTES) {
         try {
-          contentParts.push(readText(abs).toLowerCase());
+          contentParts.push(evidenceText(readText(abs)));
         } catch {
           // unreadable file — its name still counts as a path signal
         }
@@ -213,7 +232,7 @@ export function scanForGaps(targetPath: string, framework = "soc2"): GapReport {
     target: targetPath,
     findings,
     controls_checked: SOC2_CHECKS.length,
-    readiness_summary: readinessSummaryLocal(findings.length),
+    readiness_summary: readinessSummaryLocal(findings.length) + (fw === "soc2" ? "" : `. ${SOC2_CHECKS.length} SOC 2 checks ran: this is not a scan of the ${fw === "hipaa" ? "HIPAA rules" : "ISO 27001 controls"}`),
     disclaimer:
       "audit-ready evidence assembled — the attestation is the CPA firm's, never stamp's; readiness is not certification (OP O24)",
   };

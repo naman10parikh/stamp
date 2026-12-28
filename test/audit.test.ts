@@ -67,6 +67,41 @@ describe("stamp audit — control-mapper gap-scan", () => {
     }
   });
 
+  it("reads UTF-16 also without the mark in its first two bytes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "stamp-audit-"));
+    try {
+      const text = Buffer.from("CREATE TABLE audit_log (id int) -- 日本語", "utf16le");
+      for (const bytes of [text, Buffer.from(text).swap16()]) {
+        writeFileSync(join(dir, "schema.sql"), bytes);
+        expect(scanForGaps(dir, "soc2").findings.map((f) => f.control)).not.toContain("CC7.2");
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not take "author" for access control, but still takes authOrigin and authorize', () => {
+    const dir = mkdtempSync(join(tmpdir(), "stamp-audit-"));
+    const controls = (text: string) => {
+      writeFileSync(join(dir, "package.json"), text);
+      return scanForGaps(dir, "soc2").findings.map((f) => f.control);
+    };
+    try {
+      expect(controls('{ "author": "Ada", "authorName": "Ada", "AUTHORS": 1 }')).toContain("CC6.1");
+      for (const word of ["authOrigin", "authorize", "AUTHORIZATION", "OAuth", "unauthorized", "hasAuthority"]) {
+        expect(controls(word), word).not.toContain("CC6.1");
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("says that an ISO 27001 or HIPAA report ran the SOC 2 checks", () => {
+    expect(scanForGaps(FIXTURE, "HIPAA").readiness_summary).toMatch(/5 SOC 2 checks ran: this is not a scan of the HIPAA rules/);
+    expect(scanForGaps(FIXTURE, "iso27001").readiness_summary).toMatch(/not a scan of the ISO 27001 controls/);
+    expect(scanForGaps(FIXTURE, "soc2").readiness_summary).not.toMatch(/not a scan/);
+  });
+
   it("rejects a path that is a file, instead of reporting five gaps it never looked for", () => {
     expect(() => scanForGaps(join(FIXTURE, "package.json"), "soc2")).toThrow(/not a directory/);
   });
