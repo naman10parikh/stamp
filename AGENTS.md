@@ -36,8 +36,8 @@ One-liner: **"badge = the connection; stamp = the program that decides we need i
 - Only `stamp_audit` reads your files, so give it a path on your disk. Every other tool returns fixed guidance
   chosen by its options. Check mode (`stamp_audit_log`, `stamp_residency`) and `kb` (`stamp_questionnaire`) only
   echo the path you give. Never report their output as an inspection of that file.
-- **A control missing from the audit findings is not proof.** `stamp_audit` looks for pieces of text, so the word
-  "author" counts as evidence of access control (CC6.1). It reads the contents of JavaScript, TypeScript, JSON,
+- **A control missing from the audit findings is not proof.** `stamp_audit` looks for pieces of text, so a note
+  that says "we have no rbac" counts as evidence of access control (CC6.1). It reads the contents of JavaScript, TypeScript, JSON,
   YAML, Markdown, SQL and TOML files up to 256 KB, and of files with a name before `.env`, such as `prod.env`. For other files, such as Python, Go or Terraform, it sees only
   the name. Open the evidence yourself before you say a control is covered.
 - None of them needs an account or a key; the server reads no credentials.

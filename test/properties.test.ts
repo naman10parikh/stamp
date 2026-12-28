@@ -1,4 +1,4 @@
-// Three rules that must always hold, each tried on 1,000 made-up inputs or more. The seed is fixed, so a
+// Four rules that must always hold, each tried on 1,000 made-up inputs or more. The seed is fixed, so a
 // failure repeats, and it prints the input that broke the rule.
 
 import { createContext, runInContext } from "node:vm";
@@ -97,6 +97,27 @@ it("a gap scan finds an evidence word wherever it sits, and reads each folder on
   }
 });
 
+it("an ordinary word never closes a gap, and the evidence beside it still does", () => {
+  const ordinary = ["author", "authors", "Authored by", "co-author", "authorName", "author_id", "AUTHOR", "authoring", "authoritative", "authentic", "inauthentic", "authenticity",
+    "obsession", "possessions", "Siemens", "pinot", "Filipino", "blogger", "blogging", "vlogger", "flogging", "biometrics", "econometrics", "telescopes", "microscopes", "hotel", "guard"];
+  const evidence = { "CC6.1": ["authOrigin", "nextauth", "OAuth", "authorize", "Authorization", "AUTHORIZED", "authenticate", "authentication", "withAuth", "session", "userSession", "scopes", "hasAuthority"],
+    "CC6.3": ["access-review", "UAR"], "CC7.1": ["logger", "syslogger", "logging", "metrics", "pino"], "CC7.2": ["siem", "otel", "audit_log"], "CC8.1": ["codeowners"] };
+  for (let i = 0; i < 1000; i++) {
+    const real = Object.entries(evidence).filter(() => rnd(4) === 0);
+    const words = [...Array.from({ length: rnd(6) }, () => pick(ordinary)), ...real.map(([, w]) => pick(w))].sort(() => rnd(3) - 1);
+    const inName = rnd(3) === 0; // the names of files, or the text of one
+    const names = inName ? words.map((w, n) => `${n}-${w}.md`) : ["package.json"];
+    mem.tree = new Map<string, Entry>([["/app", { kids: names }]]);
+    names.forEach((name) => mem.tree.set(`/app/${name}`, { text: Buffer.from(inName ? "" : words.join(pick([" ", '", "', "\n", ": "]))) }));
+    mem.reads = 0;
+    const framework = pick(["soc2", "iso27001", "hipaa", "HIPAA"]);
+    const report = scanForGaps("/app", framework);
+    const closed = real.map(([control]) => control);
+    expect(report.findings.map((f) => f.control).sort(), show(words)).toEqual(Object.keys(evidence).filter((c) => !closed.includes(c)));
+    expect(report.readiness_summary.includes("SOC 2 checks ran"), framework).toBe(framework !== "soc2");
+  }
+});
+
 it("the write-time guard refuses any text that holds a live key", async () => {
   const disk = await vi.importActual<typeof import("node:fs")>("node:fs");
   const source = disk.readFileSync(".claude/hooks/compliance-lint.js", "utf8").replace(/^#!.*/, "").replace(/^import .*$/m, "");
@@ -107,7 +128,7 @@ it("the write-time guard refuses any text that holds a live key", async () => {
   const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", all = upper + upper.toLowerCase();
   // The shapes CI calls a real secret, today's OpenAI and GitHub keys, and the secret half of an AWS key.
   const keys = [["sk-ant-api03-", 40, `${all}_-`], ["sk_live_", 24, all], ["AKIA", 16, upper], ["ghp_", 36, all], ["xoxb-", 40, all],
-    ["sk-", 48, all], ["sk-proj-", 48, `${all}_-`], ["github_pat_", 60, all], ["AWS_SECRET_ACCESS_KEY=", 40, `${all}+/`]] as const;
+    ["sk-", 48, all], ["sk-proj-", 48, `${all}_-`], ["github_pat_", 60, all], ["AIza", 35, `${all}_-`], ["npm_", 36, all], ["whsec_", 32, all], ["sk-or-v1-", 64, "0123456789abcdef"], ["ASIA", 16, upper], ["AWS_SECRET_ACCESS_KEY=", 40, `${all}+/`]] as const;
   const side = () => pick(["", " ", "\n", "\t", "_", '"', "`", "=", "/", ".", "🔥", "日本", " never say this\n", " 7".repeat(rnd(900)) + " "]);
   for (let i = 0; i < 1000; i++) {
     const [start, length, from] = pick(keys), live = rnd(4) > 0;

@@ -82,7 +82,7 @@ const TOOLS: readonly ToolDef[] = [
     tool: {
       name: "stamp_audit",
       description:
-        "Gap-scan a target app/repo for SOC2-readiness → a control-mapped gap report (CC6/CC7/CC8 load-bearing controls, severity + fix). NEVER returns 'compliant' — only 'audit-ready evidence'. EM JTBD-1.",
+        "Gap-scan a target app/repo for SOC2-readiness → a control-mapped gap report (CC6/CC7/CC8 load-bearing controls, severity + fix). NEVER returns 'compliant' — only 'audit-ready evidence'. A text search for five SOC 2 controls: iso27001 and hipaa run the same five. EM JTBD-1.",
       inputSchema: {
         type: "object",
         properties: {
