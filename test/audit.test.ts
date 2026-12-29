@@ -88,6 +88,7 @@ describe("stamp audit — control-mapper gap-scan", () => {
     };
     try {
       expect(controls('{ "author": "Ada", "authorName": "Ada", "AUTHORS": 1 }')).toContain("CC6.1");
+      expect(controls('{ "dependencies": { "class-variance-authority": "^0.7.1" } }')).toContain("CC6.1"); // every shadcn/ui app lists it
       for (const word of ["authOrigin", "authorize", "AUTHORIZATION", "OAuth", "unauthorized", "hasAuthority"]) {
         expect(controls(word), word).not.toContain("CC6.1");
       }

@@ -102,8 +102,9 @@ const SCANNABLE_EXT = new Set([".ts", ".js", ".tsx", ".jsx", ".json", ".yml", ".
 const MAX_FILE_BYTES = 256 * 1024;
 
 interface TreeSnapshot {
-  readonly paths: string[]; // relative paths (dirs + files), lowercased
   readonly haystack: string; // concatenated lowercased filenames + scannable file contents
+  readonly words: ReadonlySet<string>; // every word of the haystack, camelCase taken apart: withAuth gives with and auth
+  readonly joined: ReadonlySet<string>; // parts that stand together, as one: WorkOS gives workos
 }
 
 /** The text of a file. Windows PowerShell and SQL Server save UTF-16, where a UTF-8 reader finds no evidence word. */
@@ -121,21 +122,46 @@ function readText(path: string): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-// Ordinary words that hold an evidence word. Nearly every package.json names an "author", which is no access control.
-const ORDINARY_WORDS = [
-  /(?:[Aa]uthor(?:s|ed|ing|ship|itative(?:ly)?)?(?![a-z])|AUTHOR(?:S|ED|ING|SHIP)?(?![A-Z]))/g, // not authOrigin, not authorize
-  /(?<![a-z])(?:(?:un|in)?authentic(?:ally|ity)?|(?:ob|pos|repos)sessions?|siemens|pinot|filipinos?|[bv]logg(?:er|ing)s?|[cfs]logging|(?:bio|econo|psycho)metrics|(?:tele|peri|micro|stetho|horo|kaleido)scopes)(?![a-z])/gi,
-];
+// A signal of one word counts as a whole word, or where a longer word begins or ends with it: nextauth and authtoken count for auth.
+// Inside a word it is chance: paperback and headerBackTitle hold rbac, androidConfig holds oidc.
+const WHOLE = new Set(["siem", "uar", "pino", "changelog", "codeowners"]); // siempre, spinoff and changeLogo are ordinary
+const START = new Set(["otel", "oidc", "saml", "workos", "clerk"]); // oidcClient counts, voidC does not
+const ANYWHERE = /authori[sz]|authenticat/; // unauthorized, reauthenticate
+const AUTHORITY = /(?:has|granted)authorit/; // Spring's hasAuthority, while "the authority on bread" is no evidence
+const ORDINARY = new RegExp(
+  [
+    "^auth(?:or(?!i[sz])|enti(?!cat|k$)|i[gk])", // author, authorid, authority, authentic, authentique; authentik is a product
+    "(?:ob|os|pos|super)sessions?$",
+    "(?:[a-z]o|tele|peri|bore)scopes$",
+    "^(?:micro|we)?[bcfsv]logg(?:er|ing)s?$|waterlogg",
+    "(?:[a-z]o|para|volu)metrics$",
+    "retracing$",
+    "^clerk(?:s|ly|ships?)$",
+    "^saml(?:a|ad|ade|ar|are|at|e|er|es|et|ede|ing[a-z]*)$", // to collect, in Swedish, Danish and Norwegian
+  ].join("|"),
+);
 
-/** The text in lower case, without the ordinary words above. */
-function evidenceText(text: string): string {
-  return ORDINARY_WORDS.reduce((rest, word) => rest.replace(word, "~"), text).toLowerCase();
+/** What nearly every repository carries and what says nothing about the app: licence and conduct lines, and the hashes of a lock file. */
+const BOILERPLATE = /permission is hereby granted|permission to use, copy|(?:written|explicit) permission|sha(?:1|256|384|512)-[\w+/]+=*/gi;
+
+/** Add the words of a text to the two sets. */
+function addWords(text: string, words: Set<string>, joined: Set<string>): void {
+  for (const [run] of text.replace(BOILERPLATE, " ").matchAll(/\p{Script=Latin}+/gu)) {
+    const parts = run.match(/\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+/gu) ?? [];
+    joined.add(run.toLowerCase());
+    parts.forEach((part, i) => {
+      words.add(part.toLowerCase());
+      joined.add(parts.slice(i, i + 2).join("").toLowerCase());
+    });
+  }
 }
 
 /** Walk the target tree once, collecting relative paths + a content haystack. */
 function snapshotTree(root: string): TreeSnapshot {
   const paths: string[] = [];
   const contentParts: string[] = [];
+  const words = new Set<string>();
+  const joined = new Set<string>();
   // Each real directory is walked once. Links between directories would multiply the walk: eight that link to
   // each other took minutes. A second way in still adds its names, since .github may itself be a link.
   const walked = new Map<string, string[]>();
@@ -146,7 +172,7 @@ function snapshotTree(root: string): TreeSnapshot {
       const real = realpathSync(dir);
       const before = walked.get(real);
       if (before) {
-        for (const name of before) paths.push(evidenceText(`${rel}/${name}`));
+        for (const name of before) paths.push(`${rel}/${name}`);
         return;
       }
       entries = readdirSync(dir);
@@ -166,12 +192,14 @@ function snapshotTree(root: string): TreeSnapshot {
       } catch {
         continue;
       }
-      paths.push(evidenceText(relPath));
+      paths.push(relPath);
       if (st.isDirectory()) {
         walk(abs, relPath);
       } else if (st.isFile() && SCANNABLE_EXT.has(extname(name).toLowerCase()) && st.size <= MAX_FILE_BYTES) {
         try {
-          contentParts.push(evidenceText(readText(abs)));
+          const text = readText(abs);
+          contentParts.push(text.toLowerCase());
+          addWords(text, words, joined);
         } catch {
           // unreadable file — its name still counts as a path signal
         }
@@ -180,16 +208,19 @@ function snapshotTree(root: string): TreeSnapshot {
   }
 
   walk(root, "");
-  return { paths, haystack: (paths.join("\n") + "\n" + contentParts.join("\n")).toLowerCase() };
+  addWords(paths.join("\n"), words, joined);
+  return { haystack: `${paths.join("\n").toLowerCase()}\n${contentParts.join("\n")}`, words, joined };
 }
 
 /** True iff any of the control's evidence signals appears in the tree. */
 function hasEvidence(snap: TreeSnapshot, signals: readonly string[]): boolean {
-  // "uar" sits inside "guard" and "otel" inside "hotel", so these two must start a word.
-  const startsWord = new Set(["uar", "otel"]);
-  return signals.some((sig) =>
-    startsWord.has(sig) ? new RegExp(`(?<![a-z])${sig}`).test(snap.haystack) : snap.haystack.includes(sig.toLowerCase()),
-  );
+  const words = [...snap.words];
+  return signals.some((sig) => {
+    if (/[^a-z]/.test(sig)) return snap.haystack.includes(sig); // audit-log, .github/workflows
+    if (snap.words.has(sig) || snap.words.has(`${sig}s`) || (sig.length > 3 && snap.joined.has(sig))) return true;
+    if (sig === "auth" && (words.some((w) => ANYWHERE.test(w)) || [...snap.joined].some((w) => AUTHORITY.test(w)))) return true;
+    return !WHOLE.has(sig) && words.some((w) => (w.startsWith(sig) || (!START.has(sig) && w.endsWith(sig))) && !ORDINARY.test(w));
+  });
 }
 
 /**

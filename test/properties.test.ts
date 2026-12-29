@@ -99,9 +99,12 @@ it("a gap scan finds an evidence word wherever it sits, and reads each folder on
 
 it("an ordinary word never closes a gap, and the evidence beside it still does", () => {
   const ordinary = ["author", "authors", "Authored by", "co-author", "authorName", "author_id", "AUTHOR", "authoring", "authoritative", "authentic", "inauthentic", "authenticity",
-    "obsession", "possessions", "Siemens", "pinot", "Filipino", "blogger", "blogging", "vlogger", "flogging", "biometrics", "econometrics", "telescopes", "microscopes", "hotel", "guard"];
-  const evidence = { "CC6.1": ["authOrigin", "nextauth", "OAuth", "authorize", "Authorization", "AUTHORIZED", "authenticate", "authentication", "withAuth", "session", "userSession", "scopes", "hasAuthority"],
-    "CC6.3": ["access-review", "UAR"], "CC7.1": ["logger", "syslogger", "logging", "metrics", "pino"], "CC7.2": ["siem", "otel", "audit_log"], "CC8.1": ["codeowners"] };
+    "obsession", "possessions", "Siemens", "pinot", "Filipino", "blogger", "blogging", "vlogger", "flogging", "biometrics", "econometrics", "telescopes", "microscopes", "hotel", "guard",
+    // a package, names, other languages and code: each holds an evidence word inside a word, or across two parts of one
+    "class-variance-authority", "authorid", "AUTHORNAME", "Gautham", "Gauthier", "paperback", "quarterback", "siempre", "samling", "spinoff", "endoscopes", "headerBackTitle", "androidConfig",
+    "voidCallback", "avoidCollisions", "changeLogo", "geometricShape", "isIEMobile", "mapInOrder", "&uarr;", "Permission is hereby granted", "sha512-ab9+uaR7xq0+AUTH+rBac+oidc+siem=="];
+  const evidence = { "CC6.1": ["authOrigin", "nextauth", "OAuth", "authorize", "Authorization", "AUTHORIZED", "authenticate", "authentication", "withAuth", "session", "userSession", "scopes", "hasAuthority", "unauthorized", "authtoken", "WorkOSClient", "oidcClient"],
+    "CC6.3": ["access-review", "UAR"], "CC7.1": ["logger", "syslogger", "logging", "metrics", "pino", "pinoHttp"], "CC7.2": ["siem", "SIEM_URL", "otel", "OTelExporter", "audit_log"], "CC8.1": ["codeowners", "changelogs"] };
   for (let i = 0; i < 1000; i++) {
     const real = Object.entries(evidence).filter(() => rnd(4) === 0);
     const words = [...Array.from({ length: rnd(6) }, () => pick(ordinary)), ...real.map(([, w]) => pick(w))].sort(() => rnd(3) - 1);
