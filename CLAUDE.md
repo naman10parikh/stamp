@@ -32,7 +32,7 @@ CommonJS, so keep the `.cjs` ending.
 - `.claude/agents/stamp-dsar-handler.md`: a privacy request from intake to a routed reply that a person signs.
 
 The other files in `.claude/` (two general agents, the skills, the rules and the two guards) are shared across the
-Energy repositories; only the two above and `compliance-lint.js` are stamp's own.
+Energy repositories; only the two above, `compliance-lint.js` and `settings.json` are stamp's own.
 
 ## Operating model
 

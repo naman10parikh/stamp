@@ -87,3 +87,6 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Cockpit E2E (ask-the-employee renders the gap report + the badge handoff)
         run: pnpm exec playwright test cockpit
+
+      - name: Tests of the guards in .claude/hooks
+        run: node --test .claude/hooks/check-guards.mjs
