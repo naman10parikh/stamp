@@ -21,8 +21,8 @@ node and run the deterministic part. **They never call Vanta/Drata and never rei
 Before asking stamp anything, place the task on the **mechanism↔governance line**:
 
 - **Mechanism** ("make the SAML/OIDC/SCIM/MCP-OAuth *work*", "validate a signature", "fix dropped SCIM events",
-  "pick the auth provider on $ breakpoints", "*enforce* RBAC at the token") → **that's badge, not stamp.** stamp
-  will return a `→ badge` handoff, not code.
+  "pick the auth provider on $ breakpoints", "*enforce* RBAC at the token") → **that's badge, not stamp.** No stamp
+  command takes it; only `sso-plan` adds a `→ badge` handoff.
 - **Governance / evidence** (the posture, the proof, the program, the attestation) → **that's stamp.**
 
 One-liner: **"badge = the connection; stamp = the program that decides we need it and proves it to the auditor."**
@@ -51,9 +51,9 @@ One-liner: **"badge = the connection; stamp = the program that decides we need i
 | `stamp audit <app\|path> [--framework soc2\|iso27001\|hipaa]` | gap-scan a target app for SOC2-readiness → control-mapped gap report (severity + fix). **Never prints "compliant"** — only "audit-ready evidence: N gaps". It is a text search for five SOC 2 controls. `iso27001` and `hipaa` run the same five checks, so do not present the result as an ISO or HIPAA scan. |
 | `stamp sso-plan --target <app> [--acv <n>] [--dry-run]` | emit the enterprise-SSO **program** plan: buyer-readiness checklist + WorkOS Admin-Portal/SCIM wiring plan + deprovisioning-proof spec + the **`→ badge` handoff** for the mechanism. Does NOT hand-roll SAML. |
 | `stamp audit-log [--design\|--check <path>]` | design the tamper-evident OTel-span trail (actor/target/before_hash/after_hash/trace_id, hash-chained, signed, SIEM-export). `--check` does not read the path: it prints the same gap list for any path. |
-| `stamp access-review [--scope all\|privileged\|agents] [--scim]` | run a UAR scoped to non-human + **AGENT** identities (derived from badge token scopes); **PROPOSE** revokes, a human approves; `--scim` adds IdP↔app reconciliation. |
+| `stamp access-review [--scope all\|privileged\|agents] [--scim]` | print a fixed UAR plan for people, services, API keys and **AGENT** identities. It reads no accounts: you do the review; **PROPOSE** revokes, a human approves; `--scim` adds IdP↔app reconciliation. |
 | `stamp residency [--ask] [--check <path>]` | ask "residency or sovereignty?" first; enumerate whole-pipeline pinning + the BYOK/CMK lever; flag the audit-log/LLM-call/tax-data gaps. `--check` does not read the path: it prints the same gap list for any path. |
-| `stamp dsar --type access\|erasure` | classify → verify → apply-exemptions → draft → route across the subprocessor register on the GDPR/CCPA clock; a human signs. |
+| `stamp dsar --type access\|erasure` | print the fixed steps (classify → verify → exemptions → draft → route across the subprocessor register) and the GDPR/CCPA clock; a human signs. |
 | `stamp questionnaire <sig\|caiq\|vsa> [--kb <dir>]` | the approach plus two fixed sample answers (audit trail, pen test), each marked "DRAFT — human must sign". It reads neither a questionnaire file nor the `--kb` folder. Any other value is treated as `caiq` without a warning (the MCP tool uses `sig`). |
 | `stamp advise --on <grc-platform\|privacy\|pentest\|residency\|repos>` | a DECISION with the honest cost (Vanta default; vet the auditor; verify vendor independence; check `pushed_at` not stars), not a feature table. |
 | `stamp runs [--since <ts>]` | aggregate `logs/runs.jsonl` (observability view). |
@@ -96,16 +96,16 @@ eval and the brain checks and never commits.
 - ❌ **Don't ask stamp to auto-revoke or auto-remediate** an irreversible control → it PROPOSES; a human approves.
 - ❌ **Don't ask stamp to bless an AI-only / scanner-only pen-test** → auditors reject it; it requires a human-led
   one.
-- ❌ **Don't infer a vendor or OSS repo is safe/current from stars** → stamp checks vendor independence +
-  `pushed_at`.
+- ❌ **Don't infer a vendor or OSS repo is safe/current from stars** → check vendor independence +
+  `pushed_at` yourself: stamp does not.
 - ❌ **Don't ask stamp to build the regional cells** (→ **rocket**), product error/uptime monitoring (→ **canary**),
   or manage secrets (→ **hush**).
 
 ## The brain (stamp's knowledge — read these, don't re-research)
 
-`brain/EXPERTISE-MAP.md` (the JTBD decision spine) · `brain/BATTLE-TESTED-SCENARIOS.md` (16 named, dated
-incidents) · `brain/KNOWN-PITFALLS.md` (P1–P25, detect+avoid) · `brain/OPINIONS.md` (O1–O25, always/never+source)
-· `brain/GAPS-AND-DISPUTES.md` · `brain/TOOL-MATRIX.md` (Vanta/Drata/WorkOS/Cobalt defaults). Query the brain via
+`brain/EXPERTISE-MAP.md` (the JTBD decision spine) · `brain/BATTLE-TESTED-SCENARIOS.md` (16 named scenarios,
+real or realistic) · `brain/KNOWN-PITFALLS.md` (P1–P25, detect+avoid) · `brain/OPINIONS.md` (O1–O25, always/never+source)
+· `brain/GAPS-AND-DISPUTES.md` · `brain/TOOL-MATRIX.md` (a default per category, such as Vanta or Cobalt). Query the brain via
 `scripts/brain-search.sh "<query>"`.
 
 ## THE decision spine (run this on EVERY compliance task, in order)
@@ -129,7 +129,7 @@ operate as a headless agent → every CLI cmd `--json` · 11 reference repos →
 
 - **NEVER claim "compliant" / "certified".** Always **"audit-ready evidence assembled; attestation pending the
   auditor."** The attestation is the human CPA firm's — never the agent's; platforms monitor ≤80-90% of controls
-  (O24; KP P7). The `compliance-lint` hook blocks a "we are SOC 2 compliant" claim in staged output.
+  (O24; KP P7). The `compliance-lint` hook catches some such claims, and only in Claude Code edits: check your own output.
 - **AI drafts, a HUMAN SIGNS** every control attestation, questionnaire answer, DPA/SCC/BAA. A wrong answer is a
   misrepresentation to a customer; AI prose can be "lipstick on fraud" (O22; KP P23).
 - **PROPOSE revokes, a human APPROVES.** NEVER auto-revoke privileged/uncertain access or auto-remediate an
@@ -166,14 +166,14 @@ operate as a headless agent → every CLI cmd `--json` · 11 reference repos →
 - Product-side **error/uptime** monitoring (Sentry/crashes) → **canary**. (stamp's "audit log" is a compliance
   CONTROL, not app-health telemetry.)
 - **LLM token-spend / cost-per-run** observability → **agentmoney**.
-- **Secrets management / rotation** (Doppler/Vault) → **hush**. stamp *requires* secrets be vault-managed (it's a
-  finding if they're in git) and *audits for* leaked secrets, but does not own the vault.
+- **Secrets management / rotation** (Doppler/Vault) → **hush**. A secret in git is a finding, but `stamp audit`
+  does not look for one. A clean report says nothing about leaked keys: run `hush scan <path> --history` for those.
 - **Signing** anything legally consequential → **a human** (auditor / counsel / the maintainer).
 
 ## Stack & conventions
 
 - TypeScript strict, Node ≥20, ESM, pnpm, Vitest + Playwright. CLI binary `stamp`; MCP server `stamp-mcp` (stdio
-  local). `--json` on every CLI command (agents never parse a human TTY — O23).
+  local). `--json` on every CLI command (agents never parse a human TTY).
 - The brain (`brain/**.md`) is the queryable memory layer — search it via `scripts/brain-search.sh`, not git
   history.
 - Commit convention so git snap-back works at all 3 granularities: `feat(skill):` · `feat(employee):` ·
@@ -190,4 +190,4 @@ operate as a headless agent → every CLI cmd `--json` · 11 reference repos →
 - `.claude/settings.json` wires the hooks in `.claude/hooks/`. Test the two guards with
   `node --test .claude/hooks/check-guards.mjs`.
 - The old harness is in `archive/2026-12-25-lean-harness/`. Do not follow it.
-- Smaller models: remove the claudeMdExcludes line in .claude/settings.json to load .claude/rules/steps/.
+- Smaller models: read the files in `.claude/rules/steps/` before you start. Do not edit `.claude/settings.json` for this: it also wires the guards.
